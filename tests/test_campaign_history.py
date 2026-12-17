@@ -8,6 +8,7 @@ import unittest
 from collections import Counter
 from contextlib import redirect_stdout
 from datetime import datetime
+from pathlib import Path
 from unittest.mock import patch
 from urllib.error import URLError
 
@@ -19,6 +20,7 @@ from scripts import seed_memory as seed
 ROWS = [json.loads(line) for line in seed.DATA_PATH.read_text(encoding="utf-8").splitlines()]
 BY_ID = {row["id"]: row for row in ROWS}
 CONFIG = {
+    "USERPROFILE": str(Path.home()),
     "HINDSIGHT_API_KEY": "test-only", "HINDSIGHT_BANK_ID": "test/bank",
     "HINDSIGHT_BASE_URL": "https://memory.invalid", "LLM_PROVIDER": "openrouter",
     "OPENROUTER_API_KEY": "test-only", "OPENROUTER_MODEL": "test-model",

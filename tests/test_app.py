@@ -28,7 +28,8 @@ def draft(text):
 
 class AppWorkflow(unittest.TestCase):
     def setUp(self):
-        env = patch.dict(os.environ, {}, clear=True)
+        # Streamlit resolves Path.home() even in isolated AppTest runs on Windows.
+        env = patch.dict(os.environ, {"USERPROFILE": str(Path.home())}, clear=True)
         env.start()
         self.addCleanup(env.stop)
         network = patch("urllib.request.urlopen", side_effect=AssertionError("Unexpected request"))
@@ -63,6 +64,87 @@ class AppWorkflow(unittest.TestCase):
         self.assertEqual(self.app.session_state["memories"], [])
         self.send.assert_not_called()
 
+    def test_sample_switch_is_local_and_clears_old_results(self):
+        self.start()
+        self.click("Renewal handoff")
+        self.assertEqual(self.app.text_input(key="audience").value, "Sales leads")
+        self.assertEqual(self.app.selectbox(key="channel").value, "Newsletter")
+        self.click("Preview sample comparison")
+        self.assertTrue(self.app.session_state["sample"])
+        self.assertIn("forwardable", self.app.session_state["result"])
+        self.assertEqual(self.app.session_state["memories"], [])
+        self.click("Trial onboarding")
+        self.assertNotIn("baseline", self.app.session_state)
+        self.assertNotIn("result", self.app.session_state)
+        self.send.assert_not_called()
+
+    def test_comparison_keeps_feedback_and_evidence_out_of_baseline(self):
+        self.record_edit()
+        self.send.side_effect = [response({"results": [{"text": "Specific past fact"}]}),
+                                 response({"text": "Distinct reflection"}), draft("Brief only"),
+                                 draft("Verdict: Reframe | Existing coverage\n\nNew recommendation")]
+        self.click("Compare with and without memory")
+        cold, warm = [json.loads(call.args[0].data) for call in self.send.call_args_list[-2:]]
+        self.assertEqual(cold["model"], warm["model"])
+        for detail in ("5 tips for faster APIs", "Backend engineers", "Blog"):
+            self.assertIn(detail, str(cold))
+            self.assertIn(detail, str(warm))
+        for detail in ("Specific past fact", "Distinct reflection", "Lead with a rollback decision",
+                       "Original recommendation"):
+            self.assertNotIn(detail, str(cold))
+            self.assertIn(detail, str(warm))
+        self.assertEqual(self.app.session_state["baseline"], "Brief only")
+        self.assertIn("Reframe", [el.value for el in self.app.subheader])
+
+    def test_no_comparison_when_recall_fails(self):
+        self.start(BANK, MODEL)
+        self.send.side_effect = [URLError("offline"), draft("Cold start")]
+        self.click("Compare with and without memory")
+        self.assertNotIn("baseline", self.app.session_state)
+        self.assertIn("No Hindsight context", self.app.warning[0].value)
+        self.assertEqual(self.send.call_count, 2)
+
+    def test_different_routed_models_are_disclosed(self):
+        self.start(BANK, MODEL)
+        self.send.side_effect = [
+            response({"results": [{"text": "History"}]}), response({"text": ""}),
+            response({"model": "one", "choices": [{"message": {"content": "First"}}]}),
+            response({"model": "two", "choices": [{"message": {"content": "Second"}}]}),
+        ]
+        self.click("Compare with and without memory")
+        self.assertIn("different models", self.app.warning[0].value)
+        self.assertIn("Review needed", [el.value for el in self.app.subheader])
+
+    def test_empty_bank_does_not_turn_model_text_into_a_verdict(self):
+        self.start(BANK, MODEL)
+        self.send.side_effect = [response({"results": []}), response({"text": ""}),
+                                 draft("Verdict: Publish | No evidence")]
+        self.click("Compare with and without memory")
+        self.assertEqual(self.send.call_count, 3)
+        self.assertNotIn("baseline", self.app.session_state)
+        self.assertIn("Cold start", [el.value for el in self.app.subheader])
+
+    def test_failed_baseline_keeps_the_supported_result(self):
+        self.start(BANK, MODEL)
+        self.send.side_effect = [response({"results": [{"text": "Supported fact"}]}),
+                                 TimeoutError(), TimeoutError(), draft("Verdict: Avoid | Repeat\n\nAlternative")]
+        self.click("Compare with and without memory")
+        self.assertIn("timed out", self.app.session_state["baseline"])
+        self.assertIn("reflection failed", self.app.session_state["memory_status"])
+        self.assertIn("Alternative", [el.value for el in self.app.markdown])
+        self.assertIn("Avoid", [el.value for el in self.app.subheader])
+
+    def test_unconfirmed_github_import_is_not_counted(self):
+        self.start(BANK, GITHUB)
+        self.app.checkbox[0].check()
+        self.app.text_input(key="repository").set_value("example/repo")
+        self.send.side_effect = [response({"success": False})]
+        with patch("github_mcp.fetch_repository_context", return_value=(
+                [{"source": "README.md", "content": "Hello"}], [])):
+            self.submit_import()
+        self.assertFalse(self.app.success)
+        self.assertIn("did not confirm", self.app.error[0].value)
+
     def test_groq_uses_selected_key_and_model(self):
         self.start(MODEL, {"LLM_PROVIDER": "groq", "GROQ_API_KEY": "fake-groq", "GROQ_MODEL": "demo"})
         self.send.side_effect = [draft("Groq draft")]
@@ -76,9 +158,21 @@ class AppWorkflow(unittest.TestCase):
     def test_selected_provider_requires_its_own_key(self):
         self.start(MODEL, {"LLM_PROVIDER": "groq"})
         self.recommend()
-        self.assertTrue(any("Groq" in el.value and "not configured" in el.value
-                            for el in self.app.sidebar.markdown))
+        self.assertTrue(any("Groq" in el.value and "Not configured" in el.value
+                            for el in self.app.markdown))
         self.assertIn("Template mode", self.app.session_state["result"])
+        self.send.assert_not_called()
+
+    def test_connections_show_configuration_without_credentials_or_requests(self):
+        self.start(BANK, MODEL, GITHUB)
+        self.assertFalse(self.app.sidebar.markdown)
+        panel, = self.app.get("popover")
+        content = " ".join(el.value for el in [*panel.markdown, *panel.caption, *panel.code])
+        self.assertIn("Workspace connections", content)
+        for name in ("Hindsight", "OpenRouter", "GitHub MCP"):
+            self.assertIn(f"**{name}**  :green-badge[Configured]", content)
+        for secret in ("fake-router-key", "fake-bank-key", "fake-github-key"):
+            self.assertNotIn(secret, content)
         self.send.assert_not_called()
 
     def test_invalid_provider_is_reported(self):
@@ -135,8 +229,8 @@ class AppWorkflow(unittest.TestCase):
         self.app.text_input[0].set_value("Sales leads")
         self.app.selectbox[0].select("Newsletter")
         self.app.run()
-        self.app.text_input[1].set_value("Renewal handoff")
-        self.app.selectbox[1].select("Edited tone")
+        self.app.text_input(key=self.app.session_state["form_id"] + "_angle").set_value("Renewal handoff")
+        self.app.selectbox(key=self.app.session_state["form_id"] + "_decision").select("Edited tone")
         self.app.text_area[1].set_value("Replace hype with a named owner")
         self.send.side_effect = [response({"success": True})]
         self.save()
@@ -159,7 +253,7 @@ class AppWorkflow(unittest.TestCase):
 
     def test_import_requires_confirmation(self):
         self.start(BANK, GITHUB)
-        self.app.text_input[2].set_value("example/repo")
+        self.app.text_input(key="repository").set_value("example/repo")
         self.submit_import()
         self.assertIn("Confirm", self.app.error[0].value)
         self.send.assert_not_called()
@@ -169,7 +263,7 @@ class AppWorkflow(unittest.TestCase):
         self.send.side_effect = [response({"results": []}), response({"text": ""}),
                                  draft("Original recommendation"), response({"success": True})]
         self.recommend()
-        self.app.selectbox[1].select("Edited tone")
+        self.app.selectbox(key=self.app.session_state["form_id"] + "_decision").select("Edited tone")
         self.app.text_area[1].set_value("Lead with a rollback decision")
         self.save()
         self.assertTrue(self.app.success)
@@ -229,7 +323,7 @@ class AppWorkflow(unittest.TestCase):
     def test_new_outcome_keeps_previous_decision_and_latest_draft(self):
         edit = self.record_edit()
         self.revise([])
-        self.app.selectbox[1].select("Published — low")
+        self.app.selectbox(key=self.app.session_state["form_id"] + "_decision").select("Published — low")
         self.app.text_area[1].set_value("Two replies in seven days")
         self.send.side_effect = [response({"success": True})]
         self.save()
@@ -245,7 +339,7 @@ class AppWorkflow(unittest.TestCase):
     def test_import_rejects_invalid_slug(self):
         self.start(BANK, GITHUB)
         self.app.checkbox[0].check()
-        self.app.text_input[2].set_value("owner/repo/extra")
+        self.app.text_input(key="repository").set_value("owner/repo/extra")
         self.submit_import()
         self.assertIn("owner/name", self.app.error[0].value)
         self.send.assert_not_called()
@@ -255,7 +349,7 @@ class AppWorkflow(unittest.TestCase):
         fetch.return_value = ([{"source": "README.md", "content": "Release guide"}], [])
         self.start(BANK, GITHUB)
         self.app.checkbox[0].check()
-        self.app.text_input[2].set_value("example/repo")
+        self.app.text_input(key="repository").set_value("example/repo")
         self.app.multiselect[0].set_value(["README"])
         self.send.side_effect = [response({"success": True})]
         self.submit_import()
