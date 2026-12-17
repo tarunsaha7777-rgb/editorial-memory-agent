@@ -20,14 +20,15 @@ Use a separate bank per organization or workspace, and tag/scoped memories by ch
 
 - `data/campaign_history.jsonl` — 40 synthetic episodes covering six audiences across blog posts, newsletters, and LinkedIn, plus a cross-channel voice review.
 - `docs/memory-schema.md` — episode format, retrieval questions, and outcome loop.
-- `docs/demo-and-submission.md` — 60-second demonstration and submission checklist.
+- `docs/demo-and-submission.md` — recording walkthrough and submission checklist.
 - `scripts/seed_memory.py` — sends each seed episode to Hindsight using the REST API and Python's standard library.
-- `app.py` — Streamlit prototype with a brief form, visible memory panel, recommendations, and feedback retention.
+- `app.py` — Streamlit workflow for brief comparison, recall, revision and feedback retention.
+- `editorial.py` and `editorial.css` — evidence views, illustrative comparisons and presentation.
 - `github_mcp.py` — read-only client for GitHub's hosted MCP server.
 
 ## Quick start: seed Hindsight Cloud
 
-Python 3.9+ is recommended. Create a bank in Hindsight Cloud and set its ID and API key in `.env`. The script defaults to `https://api.hindsight.ai` and accepts a custom base URL for a self-hosted instance.
+Use Python 3.11 or newer. Create a bank in Hindsight Cloud and set its ID and API key in `.env`. The script defaults to `https://api.hindsight.ai` and accepts a custom base URL for a self-hosted instance.
 
 ```sh
 python -m venv .venv
@@ -65,7 +66,13 @@ The sample covers September through December 2026. It includes 27 published piec
 
 Changing both audience and channel makes these examples useful for planning, but cannot isolate which factor affected the outcome.
 
-The Streamlit UI includes the brief form, recommendations, a visible “Recalled & learned” panel, and a feedback form. Keep memory failures visible; if memory is unavailable, the app labels the result as cold-start rather than implying it used history.
+## Working in the app
+
+1. **Editorial Strategist** accepts a custom brief or one of three examples. Choose **Check history and recommend** for one response. With a bank and model configured, **Compare with and without memory** requests two drafts using the same brief, audience, channel and model setting. The baseline omits recall, reflection, session notes and prior drafts. If Hindsight supplies no context, the app skips the extra call. Select a fixed model when recording because a free router may choose different models.
+2. **Memory Explorer** separates the returned facts from Hindsight's interpretation. The searchable campaign archive always shows the bundled synthetic file. Dates and statuses labeled “Seed record” come from that file, matched by demo document ID.
+3. **Learn & Integrate** records feedback and imports selected repository context. Keep this app in a trusted environment. Anyone with access to the running app can use the configured services.
+
+For a rehearsal without credentials, install the requirements and run `streamlit run app.py` from the repository root. Choose a sample brief and **Preview sample comparison**. These examples are written illustrations. They make no model or Hindsight calls and cannot demonstrate live retention.
 
 ## Revise a recommendation
 
@@ -99,7 +106,7 @@ For each brief the app passes up to 16 distinct nonblank facts to the model alon
 
 ## Demo scenario
 
-Ask for a post about “5 tips for faster APIs.” Before seeding, show a generic cold-start response. Seed the synthetic history, repeat the brief, and show the agent flagging overlap with basic latency tips, avoiding a generic listicle that flopped, proposing a production bottleneck breakdown, and following the less-hype-heavy voice preference. Then record a new outcome and show it in the next recall.
+Select **Renewal handoff** in a seeded bank. Compare the drafts, verify the evidence against the two newsletter examples and save a concrete edit. Use the [recording walkthrough](docs/demo-and-submission.md) to distinguish session feedback from fresh retrieval.
 
 ## Notes
 
