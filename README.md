@@ -18,7 +18,7 @@ Use a separate bank per organization or workspace, and tag/scoped memories by ch
 
 ## Starter files
 
-- `data/campaign_history.jsonl` — synthetic seed history for the demo; clearly labeled as invented.
+- `data/campaign_history.jsonl` — 40 synthetic episodes covering six audiences across blog posts, newsletters, and LinkedIn, plus a cross-channel voice review.
 - `docs/memory-schema.md` — episode format, retrieval questions, and outcome loop.
 - `docs/demo-and-submission.md` — 60-second demonstration and submission checklist.
 - `scripts/seed_memory.py` — sends each seed episode to Hindsight using the REST API and Python's standard library.
@@ -49,9 +49,53 @@ Set `GITHUB_PERSONAL_ACCESS_TOKEN` in `.env` to a GitHub token with read-only ac
 
 GitHub MCP documentation: [official GitHub MCP server](https://github.com/github/github-mcp-server) and [remote server authentication](https://github.com/github/github-mcp-server/blob/main/docs/host-integration.md).
 
-Seed entries carry stable source IDs in their context for traceability. Re-running the seed script can add duplicate memories; use a fresh bank for a clean demo seed. Never commit API keys. After seeding, try recalling “What happened with generic API tips for engineering readers?” and reflecting on “Which API content angles and voice choices have worked for engineering readers, and what evidence supports that?”.
+## Campaign history
+
+Use the full seed command above for an empty bank. If your bank already contains the original four records, run `python scripts/seed_memory.py --expansion-only` instead. The original loader did not assign document IDs. The updated loader uses stable IDs prefixed with `editorial-demo-` so repeat imports target the same demo documents. Keep the expansion flag for banks with the original four.
+
+The sample covers September through December 2026. It includes 27 published pieces, seven reviews and six proposals. Reviews and proposals carry an unknown outcome. Each of the 24 new published examples compares an invented seven-day rate against an invented median for five earlier pieces in the same audience and channel. Those baselines are supplied examples, not calculated from this file.
+
+| Try this brief | Audience and channel | What to look for |
+| --- | --- | --- |
+| How to investigate slow checkout requests | Backend engineers · Blog | The trace has already been covered. Look for a new angle beyond the existing p99 investigation. |
+| How to investigate slow checkout requests | Engineering managers · LinkedIn | The trace got few saves here. The engineering time decision did better. |
+| How do we choose a pricing model? | B2B founders · Blog | The comparison performed near the median. Avoid claiming a big win. |
+| How do we hand off a renewal? | Sales leads · Newsletter | The decision tree earned more replies than the later email template. |
+| Should we test guided onboarding? | Product managers · LinkedIn | The proposed experiment has no measured result. |
+
+Changing both audience and channel makes these examples useful for planning, but cannot isolate which factor affected the outcome.
 
 The Streamlit UI includes the brief form, recommendations, a visible “Recalled & learned” panel, and a feedback form. Keep memory failures visible; if memory is unavailable, the app labels the result as cold-start rather than implying it used history.
+
+## Revise a recommendation
+
+Generate a draft, then use **Record feedback** to identify the reviewed angle and save a decision or outcome. Select **Revise with feedback** to compare the original and revised recommendations side by side. A configured model is needed to generate revisions. You can also record feedback before generating your first draft.
+
+Each successful save creates a dated Hindsight document. A retry of the same failed submission reuses its document ID within the current form. Approvals, rejected angles and tone edits carry an unknown performance outcome. For published work include the metric, measurement period and baseline.
+
+The app sends the last five saved notes for the same bank, brief, audience and channel directly to the model during the session. It prioritizes retrieved facts with matching document IDs and reports whether the latest note matched. A missing match can reflect indexing delay or retrieval ranking. A new session starts without local notes or draft comparisons. Hindsight retains the saved documents for future retrieval.
+
+See the [sales newsletter walkthrough](docs/demo-and-submission.md#demonstrate-the-feedback-loop).
+
+## Automated tests
+
+With the virtual environment active and dependencies installed, run the suite from the project root.
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+The suite uses Python's unittest and Streamlit AppTest. Network responses are simulated. No API keys, live bank or running Streamlit server are needed.
+
+- `test_campaign_history.py` checks the 40 examples, full and incremental seed requests, recall selection and partial failures.
+- `test_app.py` exercises feedback submission and reuse, model configuration, error handling and GitHub import confirmation.
+- `test_github_mcp.py` checks read-only requests, session handling, response parsing and errors.
+
+The GitHub Actions workflow in `.github/workflows/tests.yml` runs the same command on Python 3.11 for pushes, pull requests and manual runs. Live provider availability and recommendation quality require separate checks.
+
+The 24 numerical examples use a demo convention. Rates below 75% of the supplied median are low, rates above 125% are strong, and the rest are average. The three original published pieces have qualitative outcomes. These cutoffs only describe this fixture.
+
+For each brief the app passes up to 16 distinct nonblank facts to the model alongside the separate reflection. Matching feedback comes first, followed by the remaining facts in recall order. Several facts can describe the same episode. Review the selected evidence before using a draft.
 
 ## Demo scenario
 

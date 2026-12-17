@@ -1,5 +1,6 @@
 """Seed synthetic editorial episodes into a Hindsight memory bank."""
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -10,6 +11,10 @@ import urllib.request
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "data" / "campaign_history.jsonl"
 ENV_PATH = ROOT / ".env"
+ORIGINAL_IDS = {
+    "api-latency-basics-01", "api-latency-basics-02",
+    "api-production-postmortem-01", "voice-review-01",
+}
 
 
 def load_local_env() -> None:
@@ -40,6 +45,10 @@ def render_episode(episode: dict) -> str:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--expansion-only", action="store_true",
+                        help="Skip the four episodes already loaded by the original demo.")
+    args = parser.parse_args()
     load_local_env()
     api_key = os.environ.get("HINDSIGHT_API_KEY")
     bank_id = os.environ.get("HINDSIGHT_BANK_ID")
@@ -50,9 +59,12 @@ def main() -> None:
     with DATA_PATH.open(encoding="utf-8") as source:
         episodes = [json.loads(line) for line in source if line.strip()]
 
+    if args.expansion_only:
+        episodes = [episode for episode in episodes if episode["id"] not in ORIGINAL_IDS]
     for episode in episodes:
         encoded_bank = urllib.parse.quote(bank_id, safe="")
         payload = {"items": [{
+            "document_id": f"editorial-demo-{episode['id']}",
             "content": render_episode(episode),
             "timestamp": datetime.fromisoformat(episode["recorded_at"].replace("Z", "+00:00")).isoformat(),
             "context": (f"Synthetic demo data; source_id={episode['id']}; channel={episode['channel']}; "

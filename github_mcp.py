@@ -28,9 +28,11 @@ def _post(url, token, payload, session_id=None, protocol_version=None):
             body = response.read().decode("utf-8", errors="replace")
             new_session_id = response.headers.get("Mcp-Session-Id") or session_id
     except urllib.error.HTTPError as exc:
-        # Never include request headers or the token in errors shown to the user.
-        detail = exc.read().decode("utf-8", errors="replace")[:400]
-        raise GitHubMCPError(f"GitHub MCP returned HTTP {exc.code}: {detail or exc.reason}") from None
+        # A proxy or server can echo request credentials in its error body.
+        exc.close()
+        raise GitHubMCPError(f"GitHub MCP returned HTTP {exc.code}.") from None
+    except TimeoutError:
+        raise GitHubMCPError("GitHub MCP timed out. Retry the import.") from None
     except urllib.error.URLError as exc:
         raise GitHubMCPError(f"Could not reach GitHub MCP: {exc.reason}") from None
 

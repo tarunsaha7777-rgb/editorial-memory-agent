@@ -3,11 +3,23 @@
 ## 60-second demo
 
 1. **Cold start (10s):** Enter “5 tips for faster APIs.” Show a generic response and the empty/limited memory panel.
-2. **Load history (10s):** Run the seed script. Identify the seed records as synthetic: basic latency coverage, a generic listicle that underperformed, a concrete production breakdown that did better, and a reviewer request to remove hype.
+2. **Show history (10s):** Switch to a demo bank seeded before recording. Introduce the 40 fictional episodes. Highlight the generic latency list, the production breakdown and the review asking for less hype.
 3. **Ask again (25s):** Re-submit the same brief. Show the overlap warning, retrieved evidence and dates, reflection with its supporting memories, and two or three distinct recommendations. Lead with a production bottleneck breakdown and an outline that uses precise language and trade-offs.
 4. **Close the loop (15s):** Approve an angle, then record a published outcome or edit. Show the new dated episode in memory and explain that the next recommendation can now use it.
 
 Suggested narration: “The first answer has no editorial history. After the team’s past coverage and review notes enter Hindsight, the agent can explain what overlaps, what evidence favors a new angle, and which voice edits to carry forward. When the result comes back, we retain it for the next planning cycle.”
+
+## Alternate demo for a sales team
+
+Enter “What should we send when the renewal sponsor leaves?” for Sales leads on Newsletter. Look for `retention-04` and `retention-05`. The decision tree received 12 replies per 1,000 deliveries and the email template received 3, against a fictional median of 6. Ask for a new angle and check that the agent avoids drawing conclusions about actual renewals from reply counts.
+
+### Demonstrate the feedback loop
+
+1. Generate the newsletter recommendation first. Keep the brief, audience and channel unchanged.
+2. In **Record feedback**, enter “Renewal decision tree” as the angle. Choose **Edited tone** and enter “Open each branch with the person responsible. Remove urgency language and end with one question.”
+3. Select **Retain feedback in Hindsight**. Once the save succeeds, select **Revise with feedback** above the recommendation.
+4. Compare the two drafts. Check whether the revision names owners, avoids urgency language and ends with one question. Point out whether the app matched the Hindsight document ID or supplied the note from this session alone. A change in wording by itself does not verify retrieval.
+5. After publication, record the outcome separately with its metric, time window and comparison. When using a demo bank, label invented evidence as synthetic. Keep plans and edits separate from measured results.
 
 ## Show the judges
 
