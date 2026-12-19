@@ -14,3 +14,6 @@ baseRadius = "0.35rem"
 
 [browser]
 gatherUsageStats = false
+
+[server]
+enableStaticServing = true

@@ -3,17 +3,17 @@
   const host = window.frameElement?.hasAttribute("srcdoc") ? window.parent : window;
   const main = host.document.querySelector('[data-testid="stMain"]');
   if (!main) return;
-  const index = PAGE_INDEX;
+
   const previous = main.editorialNavigation;
   previous?.controller.abort();
-  if (previous && previous.index !== index) main.scrollTop = 0;
+
   const controller = new host.AbortController();
   const state = main.editorialNavigation = {
-    controller, index, until: previous?.until || 0, last: previous?.last || 0
+    controller, until: previous?.until || 0, last: previous?.last || 0
   };
   const signal = controller.signal;
   const reduced = host.matchMedia("(prefers-reduced-motion: reduce)");
-  const panel = () => main.querySelector(".st-key-section_" + index);
+  const panel = index => main.querySelector(".st-key-section_" + index);
   const choices = () => [...main.querySelectorAll('.st-key-landing_tab input[type="radio"]')];
   const excluded = target => {
     const text = target.closest("textarea");
@@ -25,21 +25,34 @@
     ? main.scrollHeight - main.clientHeight - main.scrollTop <= 2
     : main.scrollTop <= 2;
 
+  main.addEventListener("change", event => {
+    if (event.target.closest(".st-key-landing_tab")) main.scrollTop = 0;
+  }, {signal});
+  main.addEventListener("click", event => {
+    const button = event.target.closest('[class*="st-key-page_links_"] button');
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    advance(button.textContent.trim().startsWith("↑") ? -1 : 1);
+  }, {signal, capture:true});
+
   function advance(direction) {
+    const index = choices().findIndex(option => option.checked);
     const option = choices()[index + direction];
-    const current = panel();
+    const current = panel(index);
     if (!option || !current || !choices()[index]?.checked) return;
     state.until = Date.now() + 680;
     const switchPage = () => {
       if (signal.aborted || !choices()[index]?.checked) return;
       option.click();
+      current.getAnimations().forEach(a => a.cancel());
       main.scrollTop = 0;
     };
     if (reduced.matches) return switchPage();
     const motion = current.animate([
       {transform:"none", opacity:1},
-      {transform:"perspective(1200px) translateZ(-190px) translateY(" + (-direction * 22) + "px)", opacity:0}
-    ], {duration:210, easing:"cubic-bezier(.4,0,.65,1)", fill:"forwards"});
+      {transform:"perspective(1200px) translateZ(-65px) translateY(" + (-direction * 10) + "px)", opacity:.55}
+    ], {duration:165, easing:"cubic-bezier(.4,0,.65,1)", fill:"forwards"});
     motion.onfinish = switchPage;
     signal.addEventListener("abort", () => motion.cancel(), {once:true});
     // Restore the current page if a server connection drops mid-transition.

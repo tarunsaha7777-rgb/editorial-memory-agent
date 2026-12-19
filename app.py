@@ -13,7 +13,7 @@ import streamlit as st
 import workspaces
 from access import current_account, explorer_login, private_briefs
 from editorial import (
-    CAMPAIGNS, EXAMPLES, page_navigation, home, masthead, show_archive, show_draft, show_episode,
+    CAMPAIGNS, EXAMPLES, page_navigation, navigation_script, home, masthead, show_archive, show_draft, show_episode,
     show_evidence, show_verdict, spotlight,
 )
 from github_mcp import GitHubMCPError, fetch_repository_context
@@ -409,16 +409,30 @@ features = [
     ("Feedback", "Record an editorial decision", "Save an edit, a rejection or a measured result for the next draft."),
 ]
 sections = ["Home"] + [name for name, _, _ in features]
-selected = st.radio("Workspace", sections, horizontal=True, key="landing_tab", label_visibility="collapsed")
+
+def workspace_tabs():
+    st.radio("Workspace", sections, horizontal=True, key="landing_tab", label_visibility="collapsed")
+
+
+# Only fetch private records when their owner opens the explorer.
+if not state.get("lesson") and (not account and (not guest or workspaces.enabled())):
+    st.fragment(workspace_tabs)()
+else:
+    workspace_tabs()
+selected = state["landing_tab"]
 # Mount each tool once so switching views keeps the same brief and feedback.
 welcome, strategy, explorer, archive, learn = panels = [
     st.container(key=f"section_{index}") for index in range(len(sections))
 ]
 if selected != "Home":
     state["lesson"] = 0
-active = sections.index(selected)
-hidden = ", ".join(f"div:has(> .st-key-section_{i})" for i in range(len(sections)) if i != active)
-st.html(f"<style>{hidden} {{display:none !important}}</style>")
+# Match the browser's selection immediately, without waiting for a server response.
+rules = "".join(
+    f'[data-testid="stMain"]:not(:has(.st-key-landing_tab input[value="{i}"]:checked)) '
+    f'div:has(> .st-key-section_{i}) {{display:none !important}}'
+    for i in range(len(sections))
+)
+st.html(f"<style>{rules}</style>")
 
 with welcome:
     home()
@@ -508,7 +522,7 @@ with explorer:
         else:
             st.caption("Open Memory Explorer to save this brief or revisit your private collection.")
     elif guest:
-        if selected == "Memory Explorer":
+        if selected == "Memory Explorer" or workspaces.enabled():
             if workspaces.enabled():
                 workspaces.login()
                 with st.expander("Existing username account"):
@@ -622,5 +636,7 @@ elif github_panel is not None:
 
 
 if not state.get("lesson"):
-    with panels[active]:
-        page_navigation(sections, active)
+    for index, panel in enumerate(panels):
+        with panel:
+            page_navigation(sections, index)
+    navigation_script()

@@ -308,15 +308,17 @@ def home():
 
 
 def page_navigation(sections, active):
-    with st.container(horizontal=True, key="page_links"):
+    with st.container(horizontal=True, key=f"page_links_{active}"):
         for direction, arrow in ((-1, "↑"), (1, "↓")):
             target = active + direction
             if 0 <= target < len(sections):
                 name = sections[target]
                 st.button(f"{arrow} {name}", key=f"page_{active}_{target}",
                           on_click=st.session_state.update, args=({"landing_tab": name},))
-    # Only a local script and the numeric selection enter the script context.
-    script = (ROOT / "navigation.js").read_text(encoding="utf-8").replace("PAGE_INDEX", str(active))
+
+
+def navigation_script():
+    script = (ROOT / "navigation.js").read_text(encoding="utf-8")
     markup = f"<script>{script}</script>"
     if "unsafe_allow_javascript" in inspect.signature(st.html).parameters:
         st.html(markup, unsafe_allow_javascript=True)
