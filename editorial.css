@@ -1,4 +1,7 @@
 :root {
+    --ease:cubic-bezier(.22,1,.36,1);
+    --fast:180ms;
+    --slow:600ms;
     --paper:#eeefeb;
     --muted:#b2b6b2;
     --rule:#464945;
@@ -8,7 +11,10 @@
 [data-testid="stMainBlockContainer"] {max-width:1320px;padding:1rem clamp(18px,5vw,72px) 4rem}
 [data-testid="stMain"] :is(h1,h2,h3,p,input,textarea,button),.specimen,.window-bar {font-family:var(--mono)}
 [data-testid="stMain"] :is(h2,h3) {padding:0;letter-spacing:-.04em}
-.st-key-workspace {position:sticky;top:0;z-index:50;background:#101311;padding:10px 0;border-bottom:1px solid var(--rule)}
+@media(min-width:791px){
+    [data-testid="stMain"] div:has(> .st-key-workspace) {position:sticky;top:0;z-index:50}
+}
+.st-key-workspace {background:linear-gradient(#101311 85%,#101311f5);padding:10px 0;border-bottom:1px solid var(--rule)}
 .mast,.mode,.window-bar,.step-links,.measure {display:flex;align-items:center}
 .mast {gap:12px}
 .mast h1 {font-size:22px;letter-spacing:-.055em;padding:0;margin:0}
@@ -32,20 +38,22 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
 
 /* Main board */
 .st-key-main_board {
-    overflow:hidden;border-radius:22px;border:1px solid #626561;
-    background:#1e1f1d;box-shadow:0 24px 54px #0003;
+    position:relative;isolation:isolate;overflow:hidden;border-radius:22px;border:1px solid #636663;
+    background:radial-gradient(ellipse at 81% 95%,#ff604c10,transparent 34%),
+        linear-gradient(125deg,#292b29,#1e201e 52%,#181a19);
+    box-shadow:inset 0 1px #ffffff26,0 2px #363935,0 5px #0a0b0a,0 18px 28px -12px #000b;
     padding-bottom:clamp(24px,5vh,64px);gap:0;
 }
-.window-bar {height:48px;background:#353738;border-bottom:1px solid #484a49;
+.window-bar {height:48px;background:linear-gradient(#414443,#303231);border-bottom:1px solid #121312;box-shadow:inset 0 1px #ffffff29,0 2px 6px #0003;
     justify-content:center;position:relative;font-size:13px;letter-spacing:.04em}
 .window-bar span {position:absolute;left:22px;width:13px;height:13px;background:#ff6158;
     border-radius:50%;box-shadow:22px 0 #ffbd44,44px 0 #31c950}
-.specimen {padding:clamp(22px,4vh,50px) 5% 0}
+.specimen {position:relative;display:flow-root;padding:clamp(22px,4vh,50px) 5% 0}
 .step-links,.measure {justify-content:space-between;gap:14px}
-.wordmark {display:grid;grid-template-columns:minmax(0,9fr) minmax(0,7fr);margin:clamp(42px,9vh,122px) 0;
-    border:1px solid #50524f;background:linear-gradient(90deg,#50524f 1px,transparent 1px) 0 0 / 6.25% 100%}
-.wordmark img {display:block;min-width:0;width:100%;height:auto}
-.specimen p {max-width:60ch;font-size:clamp(14px,1.3vw,17px);line-height:1.6;color:#ced1cd;margin:0 0 22px}
+.wordmark {display:grid;grid-template-columns:minmax(0,9fr) minmax(0,7fr);margin:clamp(36px,7vh,94px) 0 clamp(80px,9vh,108px);
+    box-shadow:inset 0 6px 14px #0006,0 1px #ffffff21;background-color:#191b19;border:1px solid #50524f;background-image:linear-gradient(90deg,#50524f 1px,transparent 1px);background-size:6.25% 100%}
+.wordmark img {filter:drop-shadow(0 6px 3px #0009);display:block;min-width:0;width:100%;height:auto}
+.specimen p {max-width:min(60ch,65%);font-size:clamp(14px,1.3vw,17px);line-height:1.6;color:#ced1cd;margin:0 0 22px}
 .specimen mark {color:#171914;background:#ffdb78;padding:0 .2em}
 .st-key-actions {padding:0 5%;gap:10px}
 .st-key-actions button {min-height:44px;padding:8px 17px}
@@ -55,7 +63,7 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
 .st-key-tutorial,[data-testid="stForm"],.st-key-verdict,.st-key-without,.st-key-with-memory,.spotlight {
     padding:clamp(18px,2.4vw,32px);background:#1e201e;border:1px solid var(--rule);border-radius:14px
 }
-.board-title {border-top:1px solid var(--rule);padding-top:24px;scroll-margin-top:88px}
+.board-title {border-top:1px solid var(--rule);padding-top:24px;scroll-margin-top:8px}
 [data-testid="stMain"] .board-title h2 {font-size:clamp(30px,4vw,52px);padding:10px 0}
 .board-title p,.unit,.credit,[data-testid="stCaptionContainer"] p {color:var(--muted)}
 .board-title p {max-width:68ch}
@@ -68,10 +76,10 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
 .takeaway {border-top:1px solid var(--rule);margin:24px 0 15px;padding-top:18px}
 .credit,.unit {font-size:13px}
 .st-key-verdict {border-top:3px solid #ffdb78}
-[data-testid="stMain"]:has(.step-links) {scroll-snap-type:y proximity;scroll-behavior:smooth;scroll-padding-top:76px}
-.st-key-workspace:has(.mast) {scroll-snap-align:start}
-[class*="st-key-section_"]:has(.step-links) {min-height:calc(100dvh - 76px);scroll-snap-align:start;padding:24px 0}
-.st-key-section_0:has(.step-links) {min-height:calc(100dvh - 164px);scroll-snap-align:none;padding:0}
+[data-testid="stMain"]:has(.step-links) {scroll-behavior:smooth;scroll-padding-top:76px}
+#tool-0 {scroll-margin-top:4rem}
+[class*="st-key-section_"]:has(.step-links) {min-height:calc(100svh - 76px);padding:24px 0}
+.st-key-section_0:has(.step-links) {min-height:calc(100svh - 164px);padding:0}
 .step-links {border-top:1px solid var(--rule);padding-top:8px}
 .step-links a {color:var(--paper);text-decoration:none;padding:12px 0;font-size:14px}
 .step-links a:last-child {margin-left:auto;text-align:right}
@@ -91,15 +99,84 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
     .st-key-account_actions {gap:5px}
     .st-key-account_actions button {padding:5px 6px}
     .st-key-actions {flex-wrap:wrap}
-    .st-key-actions button {padding:6px 10px}
-    .st-key-actions button p {font-size:13px}
-    .wordmark {grid-template-columns:1fr;background-size:calc(100% / 9) 100%;margin:36px 0}
+    .wordmark {grid-template-columns:1fr;background-size:calc(100% / 9) 100%;margin:16px 0 30px}
     .wordmark img:last-child {width:77.7778%;justify-self:end}
     .wordmark img:first-child {border-bottom:1px solid #50524f}
     .window-bar span {left:14px;width:10px;height:10px;box-shadow:16px 0 #ffbd44,32px 0 #31c950}
     [data-testid="stMain"]:has(.step-links) {scroll-padding-top:0}
     .board-title {scroll-margin-top:0}
 }
+
+/* Perspective is confined to the illustration. Controls keep their normal hit areas. */
+.memory-stack {
+    position:absolute;right:6%;bottom:-50px;width:24%;height:192px;
+    display:grid;place-items:center;perspective:850px;pointer-events:none;
+}
+.plates {
+    width:clamp(104px,11vw,154px);aspect-ratio:1;position:relative;
+    transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(-38deg);
+}
+.plates i {
+    position:absolute;inset:0;display:grid;place-items:center;border-radius:17%;
+    background:linear-gradient(135deg,#5b5f5c,#2b2e2c 52%,#151715);
+    border:1px solid #868a84;
+    box-shadow:inset 1px 1px 1px #ffffff59, -1px 2px #474a46,-3px 5px #111,
+        -4px 6px 1px #070807,-9px 15px 18px #000a;
+}
+.plates i:first-child {transform:translateZ(-42px)}
+.plates i:nth-child(2) {
+    transform:translateZ(-16px);border-color:#ff8b6d;
+    background:linear-gradient(125deg,#ff9373,#fe482e 55%,#db3728);
+    box-shadow:0 0 26px #ff422655,-3px 4px #c73723,-5px 7px #802215,-8px 12px 18px #ff3d2544;
+}
+.plates i:nth-child(3) {transform:translateZ(10px)}
+.plates i:last-child {
+    transform:translateZ(36px);
+    background:linear-gradient(130deg,#545853,#272a28 65%,#393c39);
+}
+.plates .mark {width:52%;height:52%;background:linear-gradient(125deg,#ffa18a,#ff4f35 65%)}
+.plates i:last-child::before {content:"";position:absolute;inset:7%;border:1px solid #ffffff30;border-radius:14%}
+.st-key-actions {max-width:73%}
+.st-key-section_0 details {margin-top:6px}
+.st-key-tutorial,[data-testid="stForm"],.st-key-verdict,.st-key-without,.st-key-with-memory,.spotlight {
+    background:linear-gradient(145deg,#272a27,#191b19);
+    box-shadow:inset 0 1px #ffffff19,0 3px #090a09,0 15px 32px -18px #000b;
+}
+.board-title {position:relative}
+.board-title::before {content:"";position:absolute;top:-2px;width:46px;height:3px;background:var(--accent);box-shadow:0 1px 12px #ff604c59}
+.board-title h2 {text-shadow:0 2px #676b66,0 6px 9px #000a}
+.st-key-actions button,.st-key-workspace button {
+    box-shadow:inset 0 1px #ffffff26,0 3px #080a09,0 7px 10px -4px #0009;
+}
+.st-key-actions button[kind=primary],.st-key-workspace button[kind=primary] {
+    background:linear-gradient(#ff8069,#ff604c);box-shadow:inset 0 1px #ffab96,0 3px #9b3525,0 8px 12px -5px #0009;
+}
+@media(max-width:950px){
+    .st-key-actions {max-width:78%}
+    .st-key-actions button {padding:6px 10px}
+    .st-key-actions button p {font-size:13px}
+    .memory-stack {right:3%}
+}
+@media(max-width:790px){
+    .specimen p,.st-key-actions {max-width:100%}
+    .memory-stack {position:relative;right:auto;bottom:auto;width:100%;height:128px;margin:-10px 0 20px}
+    .plates {width:94px}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
+    .plates {transition:transform var(--slow) var(--ease)}
+    .st-key-main_board:hover .plates {transform:rotateX(53deg) rotateZ(-30deg)}
+    .st-key-actions button,.st-key-workspace button,.step-links a {transition:transform var(--fast) var(--ease)}
+    .st-key-actions button:hover,.st-key-workspace button:hover,.step-links a:hover {transform:translateY(-2px)}
+    .st-key-actions button:active,.st-key-workspace button:active {transform:translateY(2px)}
+}
+@supports (animation-timeline:view()) {
+    @media(prefers-reduced-motion:no-preference){
+        .memory-stack {animation:drift linear both;animation-timeline:view();animation-range:exit 0% exit 100%}
+        .board-title {animation:arrive linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
+    }
+}
+@keyframes drift {to {transform:translateY(-24px) rotate(-6deg)}}
+@keyframes arrive {from {opacity:.72;transform:translateY(16px)} to {opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){
-    [data-testid="stMain"]:has(.step-links) {scroll-behavior:auto;scroll-snap-type:none}
+    [data-testid="stMain"]:has(.step-links) {scroll-behavior:auto}
 }

@@ -54,9 +54,11 @@ def masthead(has_memory, provider, has_model, has_github, *, guest=False, regist
     else:
         mode = "Memory configured" if has_memory else "Cold start"
     st.html(ROOT / "editorial.css")
+    # Keep the scroll target outside the sticky header.
+    st.html('<div id="tool-0" aria-hidden="true"></div>')
     with st.container(horizontal=True, vertical_alignment="center", key="workspace"):
         st.html("""
-        <div id="tool-0" class="mast">
+        <div class="mast">
           <span class="mark" aria-hidden="true"></span>
           <h1>Editorial <em>Memory</em></h1>
         </div>
@@ -228,13 +230,24 @@ GLYPHS = {
 
 def display_letters(word):
     width = len(word) * 60
-    cells = "".join(
-        f'<path transform="translate({i*60} 0)" d="{GLYPHS[ch]}" '
-        f'stroke="{"#ff523f" if ch == "*" else "#efefeb"}" stroke-width="{6 if ch == "*" else 10}"/>'
-        for i, ch in enumerate(word)
-    )
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} 100" '
-           f'fill="none" stroke-linecap="square">{cells}</svg>')
+    cells = []
+    for i, ch in enumerate(word):
+        face, edge, weight = ("coral", "#8f281b", 6) if ch == "*" else ("ivory", "#737974", 10)
+        path = f'd="{GLYPHS[ch]}" stroke-width="{weight}"'
+        cells.append(f'<g transform="translate({i * 60} -2)">')
+        for depth in range(4, 0, -1):
+            cells.append(f'<path {path} transform="translate({-depth / 2} {depth})" stroke="{edge}"/>')
+        cells.append(f'<path {path} stroke="url(#{face})"/></g>')
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} 100"
+        fill="none" stroke-linecap="square">
+        <defs>
+          <linearGradient id="ivory" x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(100)">
+            <stop stop-color="#fff"/><stop offset="1" stop-color="#deded6"/>
+          </linearGradient>
+          <linearGradient id="coral" x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(60)">
+            <stop stop-color="#ff9478"/><stop offset="1" stop-color="#ff4935"/>
+          </linearGradient>
+        </defs>{"".join(cells)}</svg>"""
     # Streamlit strips inline SVG from st.html.
     encoded = b64encode(svg.encode()).decode()
     return f'<img alt="" src="data:image/svg+xml;base64,{encoded}">'
@@ -250,6 +263,9 @@ def home():
             <div class="specimen">
               <div class="wordmark" role="img" aria-label="Editorial Memory">
                 {display_letters("EDITORIAL")}{display_letters("*MEMORY")}
+              </div>
+              <div class="memory-stack" aria-hidden="true">
+                <div class="plates"><i></i><i></i><i></i><i><span class="mark"></span></i></div>
               </div>
               <p>Check past campaigns for <mark>overlap</mark>, find a fresh angle and save what you learn.</p>
             </div>""")
