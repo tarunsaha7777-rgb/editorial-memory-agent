@@ -48,6 +48,39 @@ class AppWorkflow(unittest.TestCase):
         button.click().run()
         self.assertFalse(self.app.exception)
 
+    def test_board_focus_and_return(self):
+        self.start()
+        self.assertEqual(len([b for b in self.app.button if b.label.endswith(" only")]), 4)
+        self.app.text_area(key="brief").set_value("New campaign").run()
+        self.click("Open Campaign archive only")
+        self.assertEqual(self.app.radio[0].value, "Campaign archive")
+        self.app.radio[0].set_value("Home").run()
+        self.assertEqual(self.app.text_area(key="brief").value, "New campaign")
+        self.send.assert_not_called()
+
+    def test_user_guide(self):
+        self.start(BANK, MODEL)
+        self.assertNotIn("User guide", self.app.radio[0].options)
+        self.click("Skip for now")
+        self.assertNotIn("Skip for now", [b.label for b in self.app.button])
+        self.assertIn("Help and tips", [e.label for e in self.app.expander])
+        self.click("Take the tour")
+        self.click("Exit tour")
+        self.assertNotIn("Skip for now", [b.label for b in self.app.button])
+        self.click("Take the tour")
+        self.assertEqual(self.app.radio[0].value, "Home")
+        self.assertEqual(self.app.session_state["lesson"], 1)
+        self.send.assert_not_called()
+
+    def test_guided_home(self):
+        self.start(BANK, MODEL)
+        self.assertEqual(self.app.radio[0].value, "Home")
+        for label in ("Take the tour", "Next", "Back", "Next", "Next", "Next", "Open strategist"):
+            self.click(label)
+        self.assertEqual(self.app.radio[0].value, "Editorial Strategist")
+        self.assertEqual(self.app.session_state["lesson"], 0)
+        self.send.assert_not_called()
+
     def recommend(self):
         self.click("Check history and recommend")
 
@@ -166,7 +199,9 @@ class AppWorkflow(unittest.TestCase):
     def test_connections_show_configuration_without_credentials_or_requests(self):
         self.start(BANK, MODEL, GITHUB)
         self.assertFalse(self.app.sidebar.markdown)
+        self.assertNotIn("GitHub", self.app.radio[0].options)
         panel, = self.app.get("popover")
+        self.assertIn("GitHub repository", [i.label for i in panel.text_input])
         content = " ".join(el.value for el in [*panel.markdown, *panel.caption, *panel.code])
         self.assertIn("Workspace connections", content)
         for name in ("Hindsight", "OpenRouter", "GitHub MCP"):
@@ -226,7 +261,7 @@ class AppWorkflow(unittest.TestCase):
     def test_retained_feedback_can_inform_next_draft(self):
         self.start(BANK, MODEL)
         self.app.text_area[0].set_value("Renewal planning")
-        self.app.text_input[0].set_value("Sales leads")
+        self.app.text_input(key="audience").set_value("Sales leads")
         self.app.selectbox[0].select("Newsletter")
         self.app.run()
         self.app.text_input(key=self.app.session_state["form_id"] + "_angle").set_value("Renewal handoff")
@@ -300,7 +335,7 @@ class AppWorkflow(unittest.TestCase):
 
     def test_other_audience_does_not_get_session_notes(self):
         self.record_edit()
-        self.app.text_input[0].set_value("Engineering managers")
+        self.app.text_input(key="audience").set_value("Engineering managers")
         self.app.run()
         self.assertNotIn("result", self.app.session_state)
         self.assertNotIn("Revise with feedback", [b.label for b in self.app.button])

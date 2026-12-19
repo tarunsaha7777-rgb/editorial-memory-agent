@@ -119,9 +119,9 @@ class HistoryWorkflow(unittest.TestCase):
         with patch.dict(os.environ, CONFIG, clear=True), patch("urllib.request.urlopen", side_effect=send):
             app = AppTest.from_string((seed.ROOT / "app.py").read_text(encoding="utf-8")).run()
             app.text_area[0].set_value("How to improve customer retention")
-            app.text_input[0].set_value("Sales leads")
+            app.text_input(key="audience").set_value("Sales leads")
             app.selectbox[0].select("Newsletter")
-            app.button[0].click().run()
+            next(b for b in app.button if b.label == "Check history and recommend").click().run()
             self.assertFalse(app.exception)
         return app.session_state, calls
 

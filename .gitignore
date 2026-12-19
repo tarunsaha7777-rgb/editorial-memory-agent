@@ -4,3 +4,9 @@
 .venv/
 __pycache__/
 .DS_Store
+
+.vercel/
+.streamlit/secrets.toml
+.vercel
+supabase/.temp/
+/0

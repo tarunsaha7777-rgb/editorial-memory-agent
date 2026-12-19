@@ -44,7 +44,7 @@ EXAMPLES = {
 }
 
 
-def masthead(has_memory, provider, has_model, has_github):
+def masthead(has_memory, provider, has_model, has_github, *, guest=False, registration=False):
     provider_name = {"openrouter": "OpenRouter", "groq": "Groq"}.get(provider)
     if not provider_name:
         mode = "Check setup"
@@ -55,15 +55,34 @@ def masthead(has_memory, provider, has_model, has_github):
     st.html(ROOT / "editorial.css")
     with st.container(horizontal=True, vertical_alignment="center", key="workspace"):
         st.html("""
-        <div class="mast">
+        <div id="tool-0" class="mast">
           <span class="mark" aria-hidden="true"></span>
           <h1>Editorial <em>Memory</em></h1>
         </div>
         """)
-        with st.container(horizontal=True, vertical_alignment="center", width="content", key="tools"):
-            tone = "ready" if has_memory and has_model else "limited"
-            st.html(f'<span class="mode {tone}">{mode}</span>', width="content")
-            with st.popover("Connections", icon=":material/tune:", key="connections"):
+        if guest:
+            with st.container(horizontal=True, vertical_alignment="center", width=405, key="account_actions"):
+                if registration:
+                    st.button("Register", type="primary", on_click=st.session_state.update,
+                              args=({"landing_tab": "Memory Explorer", "signup": True},))
+                st.button("Sign in", key="header_login", on_click=st.session_state.update,
+                          args=({"landing_tab": "Memory Explorer", "signup": False},))
+                connections = st.popover("Connections", icon=":material/hub:")
+        else:
+            with st.container(horizontal=True, vertical_alignment="center", width=345, key="tools"):
+                tone = "ready" if has_memory and has_model else "limited"
+                st.html(f'<span class="mode {tone}">{mode}</span>', width=155)
+                connections = st.popover("Connections", icon=":material/hub:")
+        with connections:
+            if guest:
+                st.markdown("### Connections")
+                st.markdown("**Hindsight** · Recall campaign history and save feedback.")
+                st.markdown("**OpenRouter or Groq** · Generate recommendations from a brief.")
+                with st.expander("GitHub MCP"):
+                    st.write("Import a README, release notes or open issues into a connected team bank. Repository access is read-only.")
+                    st.caption("Available to authorized workspaces with GitHub and Hindsight configured.")
+                return None
+            else:
                 st.markdown("### Workspace connections")
                 st.caption("Configured means credentials are present. The app connects when you use a service.")
                 services = [
@@ -79,8 +98,10 @@ def masthead(has_memory, provider, has_model, has_github):
                     st.code("HINDSIGHT_API_KEY\nHINDSIGHT_BANK_ID\n"
                             + ("GROQ_API_KEY" if provider == "groq" else "OPENROUTER_API_KEY")
                             + "\nGITHUB_PERSONAL_ACCESS_TOKEN", language=None)
+                github_panel = st.expander("GitHub · Import repository context")
     if not provider_name:
         st.error("Set LLM_PROVIDER to openrouter or groq.")
+    return github_panel
 
 
 def spotlight(example):
@@ -182,3 +203,71 @@ def show_archive():
             show_episode(row)
     else:
         st.write("Try a different search or clear the field to see all episodes.")
+
+
+def open_strategy():
+    st.session_state["landing_tab"] = "Editorial Strategist"
+    st.session_state["lesson"] = 0
+
+
+def home():
+    step = st.session_state.get("lesson", 0)
+    if not step:
+        invited = not st.session_state.get("tour_seen")
+        with st.container(key="invitation" if invited else "welcome"):
+            if invited:
+                intro = """<div class="kicker">WELCOME TO EDITORIAL MEMORY</div>
+                <h2>New here?<br><em>Take a tour.</em></h2>
+                <p>Follow one idea from a first brief to a sharper angle in four steps. Try a sample without changing your saved work.</p>"""
+            else:
+                intro = """<div class="kicker">CONTENT STRATEGY</div>
+                <h2>What should you<br>write <em>next?</em></h2>
+                <p>Explore past campaigns, compare angles and plan your next piece.</p>"""
+            st.html(f"""
+            <div class="cover">
+              <div class="intro">{intro}</div>
+              <div class="art" aria-hidden="true"><div class="orbit"></div>
+              <div class="file"></div><div class="sheet"><small>CAMPAIGN NOTES</small>
+              <strong>Trial onboarding</strong><div class="ink"></div>
+              <div class="chart"><i></i><i></i><i></i><i></i><i></i></div></div>
+              <div class="front"></div><div class="spark">✳</div></div>
+            </div>""")
+            with st.container(horizontal=True, key="actions"):
+                if not invited:
+                    st.button("Open strategist", type="primary", on_click=open_strategy)
+                st.button("Take the tour", type="primary" if invited else "secondary",
+                          icon=":material/play_circle:", on_click=st.session_state.update,
+                          args=({"lesson": 1, "tour_seen": True},))
+                if invited:
+                    st.button("Skip for now", on_click=st.session_state.update,
+                              args=({"tour_seen": True},))
+        with st.expander("Help and tips"):
+            st.markdown((ROOT / "USER_GUIDE.md").read_text(encoding="utf-8"))
+        return
+
+    sample = EXAMPLES["Trial onboarding"]
+    title, guide, example = [
+        ("Start with a specific reader", "In Editorial Strategist, enter a question, audience and channel. Here’s a sample brief.",
+         "How can we improve trial onboarding?\n\nProduct managers · LinkedIn"),
+        ("Compare similar posts", "Choose Check history and recommend. With Hindsight connected, open Memory Explorer to check the sources behind the advice.",
+         "In the first seven days, a tips list earned 3 saves per 1,000 impressions. An annotated walkthrough earned 19. Saves tell us about reader interest, not trial conversions."),
+        ("Choose a fresh angle", "A Reframe verdict suggests changing the approach. Here, the team has already covered general advice, so the outline focuses on one decision.",
+         "**" + sample["angle"] + "**\n\n" + "\n".join("- " + line for line in sample["outline"])),
+        ("Give the next brief a head start", "In Feedback, select Edited tone, add a note and retain it in Hindsight. Run the brief again to review the revision.",
+         "Example note — Lead with the screen where the reader gets stuck. Define activation before showing the chart."),
+    ][step - 1]
+    with st.container(key="tutorial"):
+        st.caption(f"GUIDED TOUR  ·  {step} OF 4  ·  SYNTHETIC EXAMPLE")
+        st.progress(step / 4)
+        st.subheader(title)
+        st.write(guide)
+        with st.container(border=True):
+            st.markdown(example)
+        with st.container(horizontal=True):
+            if step < 4:
+                st.button("Next", type="primary", on_click=st.session_state.update, args=({"lesson": step + 1},))
+            else:
+                st.button("Open strategist", type="primary", on_click=open_strategy)
+            if step > 1:
+                st.button("Back", on_click=st.session_state.update, args=({"lesson": step - 1},))
+            st.button("Exit tour", on_click=st.session_state.update, args=({"lesson": 0},))

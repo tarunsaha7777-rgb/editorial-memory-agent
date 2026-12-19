@@ -10,8 +10,10 @@ from uuid import uuid4
 from datetime import datetime, timezone
 
 import streamlit as st
+import workspaces
+from access import current_account, explorer_login, private_briefs
 from editorial import (
-    CAMPAIGNS, EXAMPLES, masthead, show_archive, show_draft, show_episode,
+    CAMPAIGNS, EXAMPLES, home, masthead, show_archive, show_draft, show_episode,
     show_evidence, show_verdict, spotlight,
 )
 from github_mcp import GitHubMCPError, fetch_repository_context
@@ -37,15 +39,32 @@ load_local_env()
 st.set_page_config(page_title="Editorial Memory", page_icon="📚", layout="wide")
 
 
+space_account = workspaces.workspace()
+account = space_account or current_account()
+guest = account is None and (workspaces.enabled() or "EDITORIAL_ACCOUNTS" in os.environ or bool(os.getenv("EDITORIAL_REQUIRE_LOGIN")))
+personal = bool(account and account.get("personal"))
+limited = guest or personal or bool(space_account and not space_account["space_key"])
+bank_id = account.get("bank") if account else os.getenv("HINDSIGHT_BANK_ID")
+bank_key = space_account["space_key"] if space_account else (None if limited else os.getenv(account["key_env"] if account else "HINDSIGHT_API_KEY"))
+
+
+if limited:
+    bank_key = bank_id = None
+
+
 def get_hindsight():
+    if limited:
+        raise PermissionError("Private memory requires sign-in.")
     return {
         "base_url": os.getenv("HINDSIGHT_BASE_URL", "https://api.hindsight.ai").rstrip("/"),
-        "api_key": os.environ["HINDSIGHT_API_KEY"],
-        "bank_id": os.environ["HINDSIGHT_BANK_ID"],
+        "api_key": bank_key,
+        "bank_id": bank_id,
     }
 
 
 def hindsight_request(connection, endpoint, payload):
+    if space_account:
+        workspaces.validate_space(space_account["space"]["id"])
     bank_id = urllib.parse.quote(connection["bank_id"], safe="")
     request = urllib.request.Request(
         f"{connection['base_url']}/v1/default/banks/{bank_id}/{endpoint.lstrip('/')}",
@@ -65,7 +84,7 @@ def model_config():
     groq_key = os.getenv("GROQ_API_KEY")
     provider = os.getenv("LLM_PROVIDER", "openrouter" if openrouter_key or not groq_key else "groq").lower()
     api_key = openrouter_key if provider == "openrouter" else groq_key if provider == "groq" else None
-    return provider, api_key
+    return provider, None if limited else api_key
 
 
 def generate_draft(brief, audience, channel, memories, reflection, notes=(), previous=None):
@@ -227,12 +246,14 @@ def prioritize_feedback(results, notes):
 
 def save_feedback(scope, form_id):
     state = st.session_state
+    if account and time.time() >= state.get("_sb_expiry" if space_account else "_expires", 0):
+        return
     _, _, brief, audience, channel = scope
     feedback_topic = state[form_id + "_angle"]
     feedback_type = state[form_id + "_decision"]
     feedback_note = state[form_id + "_note"]
     history = state["feedback_history"]
-    if not (os.getenv("HINDSIGHT_API_KEY") and scope[1]):
+    if not (bank_key and scope[1]):
         st.error("Configure HINDSIGHT_API_KEY and HINDSIGHT_BANK_ID before retaining feedback.")
     elif not all((brief.strip(), audience.strip(), feedback_topic.strip())):
         st.error("Enter a brief, target audience and reviewed angle.")
@@ -376,22 +397,53 @@ def display_result(body):
 
 
 state = st.session_state
-has_hindsight = bool(os.getenv("HINDSIGHT_API_KEY") and os.getenv("HINDSIGHT_BANK_ID"))
+has_hindsight = bool(bank_key and bank_id)
 provider, provider_key = model_config()
 live_comparison = has_hindsight and bool(provider_key)
-masthead(has_hindsight, provider, bool(provider_key), bool(os.getenv("GITHUB_PERSONAL_ACCESS_TOKEN")))
-strategy, explorer, learn = st.tabs(["Editorial Strategist", "Memory Explorer", "Learn & Integrate"])
+github_panel = masthead(has_hindsight, provider, bool(provider_key), not limited and not space_account and bool(os.getenv("GITHUB_PERSONAL_ACCESS_TOKEN")),
+         guest=guest, registration=workspaces.enabled() or bool(os.getenv("BLOB_READ_WRITE_TOKEN")))
+features = [
+    ("Editorial Strategist", "Plan a piece", "Start with a brief. Compare a first draft with a recommendation informed by past work."),
+    ("Memory Explorer", "Review the evidence", "See which facts informed the recommendation and how Hindsight interpreted them."),
+    ("Campaign archive", "Explore past campaigns", f"Search {len(CAMPAIGNS)} synthetic records by topic and compare the outcomes."),
+    ("Feedback", "Record an editorial decision", "Save an edit, a rejection or a measured result for the next draft."),
+]
+sections = ["Home"] + [name for name, _, _ in features]
+selected = st.radio("Workspace", sections, horizontal=True, key="landing_tab", label_visibility="collapsed")
+# Mount each tool once so switching views keeps the same brief and feedback.
+welcome, strategy, explorer, archive, learn = panels = [
+    st.container(key=f"section_{index}") for index in range(len(sections))
+]
+if selected != "Home":
+    state["lesson"] = 0
+board = selected == "Home" and not state.get("lesson")
+if not board:
+    hidden = ", ".join(f".st-key-section_{i}" for i, name in enumerate(sections) if name != selected)
+    st.html(f"<style>{hidden} {{display:none !important}}</style>")
+
+with welcome:
+    home()
+
+for number, (panel, (name, title, detail)) in enumerate(zip(panels[1:], features), 1):
+    with panel:
+        st.html(f'<div id="tool-{number}" class="board-title"><span>{number:02} / {name}</span><h2>{title}</h2><p>{detail}</p></div>')
+        if board:
+            st.button(f"Open {name} only", key=f"focus_{number}", icon=":material/open_in_full:",
+                      on_click=state.update, args=({"landing_tab": name},))
 
 with strategy:
     composer, summary = st.columns([1.23, 1], gap="medium")
     with composer, st.container(key="composer"):
         st.subheader("Content brief")
+        if personal:
+            st.button("Go to my saved briefs", on_click=state.update, args=({"landing_tab":"Memory Explorer"},))
+            st.caption("Your space includes templates, sample comparisons and private brief storage.")
         brief = st.text_area("Proposed topic or brief", "5 tips for faster APIs", key="brief", height=90, max_chars=4000)
         audience_col, channel_col = st.columns([1.4, 1])
         audience = audience_col.text_input("Target audience", "Backend engineers", key="audience", max_chars=200)
         channel = channel_col.selectbox("Channel", ["Blog", "LinkedIn", "Newsletter", "Other"], key="channel")
 
-        scope = (os.getenv("HINDSIGHT_BASE_URL"), os.getenv("HINDSIGHT_BANK_ID"),
+        scope = (os.getenv("HINDSIGHT_BASE_URL"), bank_id,
                  brief.strip(), audience.strip(), channel)
         example = next((item for item in EXAMPLES.values() if item["scope"] == scope[2:]), None)
         if state.get("active_scope") != scope:
@@ -449,7 +501,27 @@ with strategy:
         col.button(name, icon=f":material/{icon}:", width="stretch", on_click=load_example, args=(name,))
 
 with explorer:
-    if state.get("sample"):
+    if space_account and selected == "Memory Explorer":
+        try:
+            workspaces.library(space_account["space"], brief, audience, channel)
+        except Exception:
+            st.error("Workspace request failed. Check the member ID and your access.")
+    if personal:
+        if selected == "Memory Explorer":
+            private_briefs(account, brief, audience, channel)
+        else:
+            st.caption("Open Memory Explorer to save this brief or revisit your private collection.")
+    elif guest:
+        if selected == "Memory Explorer":
+            if workspaces.enabled():
+                workspaces.login()
+                with st.expander("Existing username account"):
+                    explorer_login(allow_registration=False)
+            else:
+                explorer_login()
+        else:
+            st.caption("Open Memory Explorer to sign in and view your private history.")
+    elif state.get("sample"):
         st.subheader("Sample evidence")
         for key in example["ids"]:
             show_episode(CAMPAIGNS[key])
@@ -458,20 +530,23 @@ with explorer:
         show_evidence(state["memories"], state["reflection"])
     else:
         st.caption("Check a brief in Editorial Strategist to see its recalled facts and reflection here.")
-    st.divider()
+
+with archive:
     show_archive()
 
 with learn:
     st.subheader("Record feedback")
     st.text(f"{brief}  ·  {audience}  ·  {channel}")
-    if not has_hindsight:
+    if limited:
+        st.caption("Preview feedback here. Saving feedback requires a connected team account.")
+    elif not has_hindsight:
         st.caption("Saving requires a configured Hindsight bank. You can still preview the form.")
     form_id = state["form_id"]
     with st.form("feedback_" + form_id):
         st.text_input("Topic / angle reviewed", brief, key=form_id + "_angle", max_chars=4000)
         st.selectbox("What happened?", ["Approved / planned", "Published — strong", "Published — average", "Published — low", "Edited tone", "Rejected angle"], key=form_id + "_decision")
         st.text_area("Evidence or editorial note", key=form_id + "_note", max_chars=4000, placeholder="Metric and time window, reader response, or specific edit")
-        st.form_submit_button("Retain feedback in Hindsight", on_click=save_feedback, args=(scope, form_id))
+        st.form_submit_button("Retain feedback in Hindsight", disabled=limited, on_click=save_feedback, args=(scope, form_id))
 
     if state.pop("saved_notice", None) == scope:
         st.success(f"Feedback saved to Hindsight. Choose **{action}** in Editorial Strategist to use it.")
@@ -481,13 +556,15 @@ with learn:
                 st.caption(f"{entry['item']['timestamp'][:16].replace('T', ' ')} UTC · {entry['decision']}")
                 st.text(entry["angle"] + " — " + entry["note"])
 
-    st.divider()
-    st.subheader("Import repository context with GitHub MCP")
-    st.caption(
+
+if github_panel is not None and (limited or space_account):
+    github_panel.caption("Imports require a team workspace with an authorized GitHub connection.")
+elif github_panel is not None:
+    github_panel.caption(
         "This uses GitHub's hosted MCP server in read-only mode. Selected repository content is sent to Hindsight when you import it. "
         "Set a read-only GitHub token in GITHUB_PERSONAL_ACCESS_TOKEN to enable the connection."
     )
-    with st.form("github_mcp_import"):
+    with github_panel.form("github_mcp_import"):
         repo_slug = st.text_input("GitHub repository", key="repository", placeholder="owner/repository")
         github_sources = st.multiselect(
             "Read from repository",
@@ -495,53 +572,66 @@ with learn:
             default=["README", "Latest release", "Open issues"],
         )
         confirm_import = st.checkbox("Import the selected GitHub content into the configured Hindsight bank")
-        import_github = st.form_submit_button("Connect and import selected context")
+        import_github = st.form_submit_button("Connect and import selected context", disabled=limited or bool(space_account))
 
-    if import_github:
-        github_token = os.getenv("GITHUB_PERSONAL_ACCESS_TOKEN")
-        if not github_token:
-            st.error("Set GITHUB_PERSONAL_ACCESS_TOKEN in your local .env or deployment secrets first.")
-        elif not has_hindsight:
-            st.error("Configure Hindsight before importing repository context.")
-        elif not confirm_import:
-            st.error("Confirm the Hindsight import before sending repository context.")
-        elif not github_sources:
-            st.error("Select at least one repository source to import.")
-        elif repo_slug.count("/") != 1 or any(not part.strip() for part in repo_slug.split("/")):
-            st.error("Enter a repository as owner/name.")
-        else:
-            owner, repo = [part.strip() for part in repo_slug.split("/", 1)]
-            try:
-                with st.spinner("Reading selected sources through GitHub MCP…"):
-                    fetched, fetch_errors = fetch_repository_context(
-                        github_token,
-                        owner,
-                        repo,
-                        github_sources,
-                        server_url=os.getenv("GITHUB_MCP_URL", "https://api.githubcopilot.com/mcp/"),
-                    )
-                    hindsight = get_hindsight()
-                    imported = 0
+    with github_panel:
+        if import_github and not space_account:
+            github_token = os.getenv("GITHUB_PERSONAL_ACCESS_TOKEN")
+            if not github_token:
+                st.error("Set GITHUB_PERSONAL_ACCESS_TOKEN in your local .env or deployment secrets first.")
+            elif not has_hindsight:
+                st.error("Configure Hindsight before importing repository context.")
+            elif not confirm_import:
+                st.error("Confirm the Hindsight import before sending repository context.")
+            elif not github_sources:
+                st.error("Select at least one repository source to import.")
+            elif repo_slug.count("/") != 1 or any(not part.strip() for part in repo_slug.split("/")):
+                st.error("Enter a repository as owner/name.")
+            else:
+                owner, repo = [part.strip() for part in repo_slug.split("/", 1)]
+                try:
+                    with st.spinner("Reading selected sources through GitHub MCP…"):
+                        fetched, fetch_errors = fetch_repository_context(
+                            github_token,
+                            owner,
+                            repo,
+                            github_sources,
+                            server_url=os.getenv("GITHUB_MCP_URL", "https://api.githubcopilot.com/mcp/"),
+                        )
+                        hindsight = get_hindsight()
+                        imported = 0
+                        for item in fetched:
+                            saved = hindsight_request(hindsight, "memories", {"items": [{
+                                "content": (f"GitHub repository context from {owner}/{repo}, source {item['source']}.\n\n"
+                                            f"{item['content']}"),
+                                "timestamp": datetime.now(timezone.utc).isoformat(),
+                                "context": f"Imported through GitHub MCP; repository={owner}/{repo}; source={item['source']}",
+                            }]})
+                            if saved.get("success") is not True or saved.get("items_count", 1) != 1:
+                                raise ValueError(f"Hindsight did not confirm this source. Confirmed imports so far: {imported}.")
+                            imported += 1
+                    if imported:
+                        st.success(f"Imported {imported} selected source(s) from {owner}/{repo} into Hindsight.")
+                    else:
+                        st.warning("No repository content was imported.")
                     for item in fetched:
-                        saved = hindsight_request(hindsight, "memories", {"items": [{
-                            "content": (f"GitHub repository context from {owner}/{repo}, source {item['source']}.\n\n"
-                                        f"{item['content']}"),
-                            "timestamp": datetime.now(timezone.utc).isoformat(),
-                            "context": f"Imported through GitHub MCP; repository={owner}/{repo}; source={item['source']}",
-                        }]})
-                        if saved.get("success") is not True or saved.get("items_count", 1) != 1:
-                            raise ValueError(f"Hindsight did not confirm this source. Confirmed imports so far: {imported}.")
-                        imported += 1
-                if imported:
-                    st.success(f"Imported {imported} selected source(s) from {owner}/{repo} into Hindsight.")
-                else:
-                    st.warning("No repository content was imported.")
-                for item in fetched:
-                    with st.expander(f"Preview: {item['source']}"):
-                        st.text(item["content"][:12000])
-                for error in fetch_errors:
-                    st.warning(error)
-            except GitHubMCPError as exc:
-                st.error(str(exc))
-            except Exception as exc:
-                st.error(f"GitHub MCP import failed: {exc}")
+                        with st.expander(f"Preview: {item['source']}"):
+                            st.text(item["content"][:12000])
+                    for error in fetch_errors:
+                        st.warning(error)
+                except GitHubMCPError as exc:
+                    st.error(str(exc))
+                except Exception as exc:
+                    st.error(f"GitHub MCP import failed: {exc}")
+
+
+if board:
+    for index, panel in enumerate(panels):
+        links = []
+        if index:
+            links.append(f'<a href="#tool-{index - 1}">↑ {sections[index - 1]}</a>')
+        if index < len(features):
+            links.append(f'<a href="#tool-{index + 1}">{sections[index + 1]} ↓</a>')
+        else:
+            links.append('<a href="#tool-0">Back to top ↑</a>')
+        panel.html(f'<nav class="step-links" aria-label="After {sections[index]}">{"".join(links)}</nav>')

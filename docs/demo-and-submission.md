@@ -13,7 +13,7 @@ Use a seeded Hindsight bank and a fixed model. Record at 1080p or higher with na
 ### Demonstrate the feedback loop
 
 1. Generate the newsletter recommendation first. Keep the brief, audience and channel unchanged.
-2. In **Learn & Integrate** under **Record feedback**, enter “Renewal decision tree” as the angle. Choose **Edited tone** and enter “Open each branch with the person responsible. Remove urgency language and end with one question.”
+2. In **Feedback** under **Record feedback**, enter “Renewal decision tree” as the angle. Choose **Edited tone** and enter “Open each branch with the person responsible. Remove urgency language and end with one question.”
 3. Select **Retain feedback in Hindsight**. Once the save succeeds, select **Revise with feedback** in **Editorial Strategist**.
 4. Compare the two drafts. Check whether the revision names owners, avoids urgency language and ends with one question. Point out whether the app matched the Hindsight document ID or supplied the note from this session alone. A change in wording by itself does not verify retrieval.
 5. After publication, record the outcome separately with its metric, time window and comparison. When using a demo bank, label invented evidence as synthetic. Keep plans and edits separate from measured results.
@@ -35,3 +35,5 @@ Use a seeded Hindsight bank and a fixed model. Record at 1080p or higher with na
 - [ ] For the content contest, each member has a public English article (800–1,500 words) and a LinkedIn post promoting it. Keep hackathon mentions out of the social post. Prepare one 2–5 minute team video.
 - [ ] Participants have downloaded and used Band AI desktop as required by the problem statement.
 - [ ] API keys, real customer data, and unsupported impact claims excluded from public materials.
+
+Verify the current event rules and required formats against the official prompt and guide before submission. The source materials were not included in this repository.

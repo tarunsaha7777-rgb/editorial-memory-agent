@@ -2,6 +2,8 @@
 
 A content strategy assistant that uses Hindsight to remember published topics, audience responses, outcomes, and editorial feedback. It checks a new brief against that history, recommends differentiated angles, and stores the result so later recommendations can improve.
 
+[Read the user guide](USER_GUIDE.md) for a sample campaign, verdict explanations and feedback instructions.
+
 ## The problem
 
 Marketing teams often repeat topics, revisit angles that have already underperformed, and lose useful audience and editorial lessons across tools or staff changes. This prototype gives those lessons a persistent home and makes them visible when planning the next piece.
@@ -70,7 +72,7 @@ Changing both audience and channel makes these examples useful for planning, but
 
 1. **Editorial Strategist** accepts a custom brief or one of three examples. Choose **Check history and recommend** for one response. With a bank and model configured, **Compare with and without memory** requests two drafts using the same brief, audience, channel and model setting. The baseline omits recall, reflection, session notes and prior drafts. If Hindsight supplies no context, the app skips the extra call. Select a fixed model when recording because a free router may choose different models.
 2. **Memory Explorer** separates the returned facts from Hindsight's interpretation. The searchable campaign archive always shows the bundled synthetic file. Dates and statuses labeled “Seed record” come from that file, matched by demo document ID.
-3. **Learn & Integrate** records feedback and imports selected repository context. Keep this app in a trusted environment. Anyone with access to the running app can use the configured services.
+3. **Feedback** records decisions. **Connections → GitHub** imports selected repository context. Keep this app in a trusted environment. Guest and personal accounts cannot use the owner’s GitHub credentials.
 
 For a rehearsal without credentials, install the requirements and run `streamlit run app.py` from the repository root. Choose a sample brief and **Preview sample comparison**. These examples are written illustrations. They make no model or Hindsight calls and cannot demonstrate live retention.
 
@@ -113,3 +115,11 @@ Select **Renewal handoff** in a seeded bank. Compare the drafts, verify the evid
 All bundled examples are synthetic, not real campaign analytics. Replace them with authorized, anonymized data before making claims about real audience behavior. The starter does not claim a measured lift in engagement.
 
 Hindsight Cloud docs: [Retain](https://docs.hindsight.ai/cloud/retain/), [Recall](https://docs.hindsight.ai/cloud/recall/), and [Reflect](https://docs.hindsight.ai/cloud/reflect/).
+
+### Personal memory provisioning
+
+Apply the Supabase migrations in order. Store the Hindsight key with scoped-key creation permission as `editorial_parent` in Supabase Vault. Store an independent random 32-byte server token as `editorial_server` in Vault and `EDITORIAL_SERVER_TOKEN` in the Streamlit server environment. Keep the parent off Vercel.
+
+Every 15 seconds the worker checks for confirmed email accounts and handles one pending bank. Each personal workspace gets an `editorial-<workspace UUID without hyphens>` bank. Teams retain manual setup. The app needs both the owner's Supabase session and the server token to retrieve a scoped key. Users can save briefs during setup. The sidebar checks every five seconds and activates memory automatically.
+
+Inspect `editorial_private.bank_jobs` for retry times and errors. Failures back off up to one hour. Scoped keys renew one day before their 30-day expiry. Rotate the parent before expiry and refresh child keys before revoking the previous parent, since revocation cascades. Account deletion removes workspace access. Bank and Vault secret deletion require separate administrative cleanup.

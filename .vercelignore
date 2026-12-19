@@ -1,0 +1,13 @@
+.env
+.env.*
+.venv
+.git
+.vercel
+__pycache__
+.streamlit/secrets.toml
+tests
+docs
+.DS_Store
+
+supabase/.temp
+0
