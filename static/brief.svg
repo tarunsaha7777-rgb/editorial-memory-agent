@@ -1,42 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 440" fill="none">
   <defs>
     <pattern id="news" width="90" height="6.3" patternUnits="userSpaceOnUse">
-      <path stroke="#272335" stroke-width="2.2" stroke-dasharray="10 2 15 3 8 2 16 2 6 2 8 2 10 2" d="M0 2H90"/>
+      <path stroke="#1a1613" stroke-width="2.2" stroke-dasharray="10 2 15 3 8 2 16 2 6 2 8 2 10 2" d="M0 2H90"/>
     </pattern>
     <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
-      <circle cx="2" cy="2" r="1.25" fill="#282039"/>
+      <circle cx="2" cy="2" r="1.25" fill="#1a1613"/>
     </pattern>
     <pattern id="shade" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-      <path d="M0 0V4" stroke="#2b233e" stroke-width="1.4"/>
+      <path d="M0 0V4" stroke="#1a1613" stroke-width="1.4"/>
     </pattern>
     <pattern id="lines" width="6" height="7" patternUnits="userSpaceOnUse">
-      <path d="M0 1H6" stroke="#201e2a" stroke-width="1.4"/>
+      <path d="M0 1H6" stroke="#1a1613" stroke-width="1.4"/>
     </pattern>
     <filter id="shadow" x="-35%" y="-40%" width="180%" height="190%">
-      <feDropShadow dx="2" dy="10" stdDeviation="6" flood-color="#30235e" flood-opacity=".19"/>
+      <feDropShadow dx="2" dy="10" stdDeviation="6" flood-color="#1e1916" flood-opacity=".19"/>
     </filter>
     <path id="star" d="M0-24C3-5 6-3 22 0 5 3 3 6 0 24-3 6-5 3-22 0-6-3-3-5 0-24Z"/>
     <clipPath id="photo"><path d="M0 0h211v119H0z"/></clipPath>
     <path id="pine" d="M0 0l-4 16h2l-6 14h3l-7 14h6l-8 14h28L6 44h6L5 30h3L2 16h2Z"/>
   </defs>
-  <g stroke="#6c51d8" stroke-width="2.5" stroke-linecap="round">
+  <g stroke="#b53808" stroke-width="2.5" stroke-linecap="round">
     <path d="M21 259C-5 203 96 141 254 127S574 101 580 161C587 227 321 313 127 320" stroke-dasharray="3 7"/>
     <path d="M56 87q56 13 69 76m-27-26q21 9 28 30 2-14 15-28" stroke-width="3.4"/>
   </g>
-  <use href="#star" x="172" y="30" fill="#211d31"/>
-  <use href="#star" transform="translate(39 171) scale(.58)" fill="#6650ce"/>
-  <use href="#star" transform="translate(519 331) scale(.9)" fill="#231d37"/>
-  <use href="#star" transform="translate(546 308) scale(.46)" fill="#231d37"/>
-  <!-- Two folded sheets resting on a violet cover. -->
-  <g transform="rotate(-10 290 220)" filter="url(#shadow)" stroke="#211d31" stroke-width="2.6" stroke-linejoin="round">
-    <rect x="133" y="64" width="316" height="325" rx="8" fill="#211d31"/>
-    <rect x="125" y="53" width="316" height="325" rx="7" fill="#805ff1"/>
+  <use href="#star" x="172" y="30" fill="#1a1613"/>
+  <use href="#star" transform="translate(39 171) scale(.58)" fill="#b53808"/>
+  <use href="#star" transform="translate(519 331) scale(.9)" fill="#1a1613"/>
+  <use href="#star" transform="translate(546 308) scale(.46)" fill="#1a1613"/>
+  <!-- Two folded sheets resting on a orange cover. -->
+  <g transform="rotate(-10 290 220)" filter="url(#shadow)" stroke="#1a1613" stroke-width="2.6" stroke-linejoin="round">
+    <rect x="133" y="64" width="316" height="325" rx="8" fill="#1a1613"/>
+    <rect x="125" y="53" width="316" height="325" rx="7" fill="#e04f0a"/>
     <path d="M149 53v325" stroke-width="1.4"/>
     <path d="M132 63v301h10V63z" stroke="none" fill="url(#shade)"/>
   </g>
   <g transform="rotate(8 317 219)" filter="url(#shadow)">
-    <g stroke="#221f2b" stroke-width="2.5" stroke-linejoin="round">
-      <path fill="#272334" d="M151 55H475l10 330-8 9H158q-16 0-16-17z"/>
+    <g stroke="#1a1613" stroke-width="2.5" stroke-linejoin="round">
+      <path fill="#1a1613" d="M151 55H475l10 330-8 9H158q-16 0-16-17z"/>
       <path fill="#efebd9" d="M143 45h332l5 339H147l-4-3Z"/>
       <path fill="#fffef5" d="M151 36h323v327H151q-15 0-15 12V51q0-15 15-15Z"/>
       <path d="M136 375q0 11 12 11h332l-6-23H149q-13 0-13 12Z" fill="#e2ded2"/>
@@ -44,37 +44,37 @@
       <path d="M153 56H457M153 63H457M153 151H457" stroke-width="3"/>
       <path d="M153 155H457" stroke-width="1.4"/>
     </g>
-    <g fill="#201e28" font-family="Georgia, 'Times New Roman',serif">
+    <g fill="#1a1613" font-family="Georgia, 'Times New Roman',serif">
       <text x="304" y="134" font-size="79" font-weight="bold" text-anchor="middle" letter-spacing="-3" textLength="293" lengthAdjust="spacingAndGlyphs">The Brief</text>
       <path d="M153 168h75v9h-75zm0 14h56v8h-56zm0 153h176v5H153z"/>
       <path fill="url(#news)" d="M153 198h75v86h-75zm0 100h142v29H153zm152 0h65v47h-65zm76 0h76v47h-76z"/>
-      <path d="M153 291h304" stroke="#211d31" stroke-width="2"/>
+      <path d="M153 291h304" stroke="#1a1613" stroke-width="2"/>
     </g>
     <!-- A two-ink landscape printed in the newspaper. -->
     <g transform="translate(245 166)" clip-path="url(#photo)">
-      <path fill="#bfb2ff" d="M0 0h211v119H0z"/>
+      <path fill="#ffb988" d="M0 0h211v119H0z"/>
       <path fill="url(#dots)" opacity=".5" d="M0 0h211v50H0z"/>
       <circle cx="140" cy="38" r="26" fill="#fffceb"/>
       <path d="m0 76 51-53 9 7 8-2 26 25 13-11 27 20 40-36 11 13 11-8 18 14v71H0Z" fill="#faf8ee"/>
-      <path d="m0 70 52-47-10 23 12-10 6 12 8-20 28 26 11-12-8 17 10-7 27 12 37-38-8 24 9-3 3 6 19-22 22 14v63H0Z" fill="#6651ca"/>
+      <path d="m0 70 52-47-10 23 12-10 6 12 8-20 28 26 11-12-8 17 10-7 27 12 37-38-8 24 9-3 3 6 19-22 22 14v63H0Z" fill="#b53808"/>
       <path d="m0 70 52-47-10 23 12-10 6 12 8-20 28 26 11-12-8 17 10-7 27 12 37-38-8 24 9-3 3 6 19-22 22 14v63H0Z" fill="url(#shade)"/>
-      <path d="M0 50 26 38 58 67 71 51l33 26 35-9 45-19 35 11v65H0Z" fill="#242031"/>
-      <path d="M0 76h211v42H0z" fill="#eeecff"/>
+      <path d="M0 50 26 38 58 67 71 51l33 26 35-9 45-19 35 11v65H0Z" fill="#1a1613"/>
+      <path d="M0 76h211v42H0z" fill="#f2f0ec"/>
       <path d="M0 77h211v42H0z" fill="url(#lines)"/>
       <path d="M105 77h49l-36 6 25 2-37 4 49 5-23 3 41 11-65 11H63l65-12-42-7 30-6-43-4 30-6-18-2Z" fill="#fffefa"/>
-      <g fill="#211d31">
+      <g fill="#1a1613">
         <path d="M0 67q28 12 42 14t46 7L65 94l70 12-82 16H0zm211 2-20 11-24 6 23 6-21 3-25 25h70Z"/>
         <use href="#pine" transform="translate(9 27) scale(1.2)"/><use href="#pine" transform="translate(30 50) scale(.76)"/><use href="#pine" transform="translate(46 65) scale(.5)"/>
         <use href="#pine" transform="translate(208 45) scale(1.2)"/><use href="#pine" transform="translate(193 58) scale(.69)"/>
       </g>
-      <path d="M81 20q6-1 10 4 2-6 9-5m-34-9q4 0 6 3 2-4 5-4" stroke="#211d31" stroke-width="2"/>
+      <path d="M81 20q6-1 10 4 2-6 9-5m-34-9q4 0 6 3 2-4 5-4" stroke="#1a1613" stroke-width="2"/>
     </g>
-    <path stroke="#201e28" stroke-width="2.3" d="M245 166h211v119H245z"/>
-    <path d="M182 139q111-11 232-6" stroke="#805aff" stroke-width="6" stroke-linecap="round"/>
+    <path stroke="#1a1613" stroke-width="2.3" d="M245 166h211v119H245z"/>
+    <path d="M182 139q111-11 232-6" stroke="#e04f0a" stroke-width="6" stroke-linecap="round"/>
   </g>
   <!-- Pinned note and hand-drawn trend line. -->
-  <g transform="rotate(-12 162 268)" filter="url(#shadow)" stroke="#211d31" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M62 195h174v144l-30 26H62z" fill="#211d31" stroke-width="3"/>
+  <g transform="rotate(-12 162 268)" filter="url(#shadow)" stroke="#1a1613" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M62 195h174v144l-30 26H62z" fill="#1a1613" stroke-width="3"/>
     <path d="M58 189h174v142l-31 28H58Z" fill="#ffda66" stroke-width="2.5"/>
     <path d="M60 191h170v30H60Z" fill="#f5bb4b" opacity=".53" stroke="none"/>
     <path d="M201 359v-28h31z" fill="#fff0aa" stroke-width="2.5"/>
@@ -82,17 +82,17 @@
     <path d="M90 296q21-19 38-38l23 21 54-48m-4 27 5-29-32 4" stroke-width="5"/>
     <path d="M92 208v-32c0-23 29-22 29-2v49c0 16-20 16-20 2v-42c0-8 9-8 9-1v36" stroke-width="4"/>
   </g>
-  <g transform="translate(514 79)" stroke="#211d31" stroke-width="2.4">
+  <g transform="translate(514 79)" stroke="#1a1613" stroke-width="2.4">
     <path d="M0-59 12-27 39-44 33-13 63-7 36 10 53 37 19 31 10 61-7 32-35 51-30 18-60 12-33-6-53-32-19-27Z" fill="#ffdb65"/>
     <path d="m-17 2 12 13 24-29" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
   <!-- Pencil -->
-  <g transform="translate(407 377) rotate(-54)" stroke="#211d31" stroke-width="2.8" stroke-linejoin="round" filter="url(#shadow)">
+  <g transform="translate(407 377) rotate(-54)" stroke="#1a1613" stroke-width="2.8" stroke-linejoin="round" filter="url(#shadow)">
     <path d="M0 0 35-14h175q11 0 11 14T210 14H35Z" fill="#ffefcc"/>
-    <path d="m0 0 13-5V5Z" fill="#211d31"/>
-    <path d="m35-14 5 7-5 8 5 7-5 6h158v-28Z" fill="#886bff"/>
+    <path d="m0 0 13-5V5Z" fill="#1a1613"/>
+    <path d="m35-14 5 7-5 8 5 7-5 6h158v-28Z" fill="#e04f0a"/>
     <path d="M40-7h153M40 8h153" stroke-width="2"/>
-    <path d="M40 9h154v4H37Z" fill="#332651" stroke="none"/>
+    <path d="M40 9h154v4H37Z" fill="#1e1916" stroke="none"/>
     <path d="M191-14h19q11 0 11 14t-11 14h-19z" fill="#ff9380"/>
     <path fill="#fefbef" d="M183-15h16v30h-16z"/>
     <path d="M190-15V15" stroke-width="1.3"/>

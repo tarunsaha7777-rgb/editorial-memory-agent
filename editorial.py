@@ -71,7 +71,9 @@ def masthead(has_memory, provider, has_model, has_github, *, guest=False, regist
         else:
             with st.container(horizontal=True, vertical_alignment="center", width="content", key="tools"):
                 tone = "ready" if has_memory and has_model else "limited"
-                st.html(f'<span class="mode {tone}">{mode}</span>', width="content")
+                tip = ("Connected Hindsight and model credentials found." if tone == "ready"
+                       else "Offline template mode — no live LLM or Hindsight call runs without credentials.")
+                st.html(f'<span class="mode {tone}" title="{escape(tip)}">{mode}</span>', width="content")
                 connections = st.popover("Connections", icon=":material/tune:")
         with connections:
             if guest:
@@ -105,6 +107,16 @@ def masthead(has_memory, provider, has_model, has_github, *, guest=False, regist
 
 
 def spotlight(example):
+    if not example:
+        st.html("""
+        <section class="spotlight spotlight-empty">
+          <div class="eyebrow">Custom brief</div>
+          <h2>No sample match yet</h2>
+          <p class="unit">This brief isn’t one of the three bundled synthetic examples, so no archive metrics are shown here.</p>
+          <div class="takeaway">Configure Hindsight and a model to check your own history, browse the Campaign archive, or load a sample brief below.</div>
+        </section>
+        """)
+        return
     rows = [CAMPAIGNS[key] for key in example["ids"]]
     metrics = [re.search(r"days: (\d+) (.+?) vs ", row["evidence"]) for row in rows]
     if not all(metrics) or metrics[0][2] != metrics[1][2]:
@@ -133,53 +145,85 @@ def show_draft(text):
     st.markdown(escape(text, quote=False).replace("[", r"\["))
 
 
-def show_verdict(state, example):
-    """Only present an explicit verdict for a draft that used editorial context."""
+def verdict_label(state, example):
+    """Return (eyebrow, label, detail, body) without presenting guesses as verdicts."""
     result = state["result"]
-    if state["sample"]:
-        st.caption("SAMPLE VERDICT")
-        st.subheader("Reframe")
-        st.write(example["reason"])
-        for key in example["ids"]:
-            row = CAMPAIGNS[key]
-            st.write(f"**{row['recorded_at'][:10]}** · {row['angle']}")
-            st.caption(row["evidence"].split(" vs ")[0])
-        return result
-
-    st.caption("EDITORIAL VERDICT")
+    if state.get("sample"):
+        reason = example["reason"] if example else "Illustrative sample comparison."
+        return "Sample verdict", "Reframe", reason, result
     match = re.match(r"^Verdict: (Publish|Reframe|Avoid|Insufficient evidence) *\| *(.+)", result.strip(), re.I)
     if result.startswith(("Generation failed:", "Generation timed out.")):
-        st.subheader("Draft unavailable")
-        st.write("Retry the brief. You can still inspect any retrieved evidence.")
-    elif not state["used_context"]:
-        st.subheader("Cold start")
-        st.write("No history informed this draft. Check for overlap before publishing.")
-    elif match:
-        st.subheader(match[1].capitalize())
-        show_draft(match[2])
-        result = result.strip()[match.end():].strip()
+        return "Editorial verdict", "Draft unavailable", "Retry the brief. You can still inspect any retrieved evidence.", result
+    if not state.get("used_context"):
+        return "Editorial verdict", "Cold start", "No history informed this draft. Check for overlap before publishing.", result
+    if match:
+        return "Editorial verdict", match[1].capitalize(), match[2], result.strip()[match.end():].strip()
+    return "Editorial verdict", "Review needed", "No explicit verdict returned. Check the available sources.", result
+
+
+def show_verdict(state, example):
+    """Only present an explicit verdict for a draft that used editorial context."""
+    eyebrow, label, detail, body = verdict_label(state, example)
+    st.caption(eyebrow.upper())
+    st.subheader(label)
+    if state.get("sample"):
+        st.write(detail)
+        if example:
+            for key in example["ids"]:
+                row = CAMPAIGNS[key]
+                st.write(f"**{row['recorded_at'][:10]}** · {row['angle']}")
+                st.caption(row["evidence"].split(" vs ")[0])
+        return body
+
+    if label in ("Draft unavailable", "Cold start", "Review needed"):
+        st.write(detail)
     else:
-        st.subheader("Review needed")
-        st.write("No explicit verdict returned. Check the available sources.")
+        show_draft(detail)
     st.caption(f"Recalled facts · {len(state['memories'])} · See Memory Explorer")
     for fact in state["memories"][:2]:
         show_draft(fact[:190] + ("…" if len(fact) > 190 else ""))
-    return result
+    return body
 
 
 def show_episode(row):
-    status = row["outcome"] if row["status"] == "published" else row["status"]
-    st.caption(f"{row['recorded_at'][:10]}  ·  {row['id']}  ·  {status.upper()}  ·  Synthetic")
+    if row["status"] == "published":
+        tone = {"strong": "ok", "low": "warn"}.get(row["outcome"], "neutral")
+        badge = f"PUBLISHED · {row['outcome'].upper()}"
+    elif row["status"] == "reviewed":
+        tone = "neutral"
+        badge = "REVIEWED · NO MEASURED RESULT"
+    else:
+        tone = "info"
+        badge = "PLANNED · UNMEASURED"
+    st.html(
+        f'<div class="episode-meta">'
+        f'<span>{escape(row["recorded_at"][:10])} · {escape(row["id"])}</span>'
+        f'<span class="status-pill status-{tone}">{escape(badge)}</span>'
+        f'<span>Synthetic</span>'
+        f'</div>'
+    )
     st.markdown(f"**{row['angle']}**")
+    st.caption(f"Topic: {row['topic']}")
     st.write(row["evidence"])
     st.write(row["feedback"])
 
 
 def show_evidence(memories, reflection):
     if reflection:
-        st.subheader("Hindsight reflection")
-        show_draft(reflection)
-    st.subheader("Recalled facts")
+        st.html(
+            '<div class="evidence-head">'
+            '<h3>Hindsight reflection</h3>'
+            '<span class="evidence-note">Synthesized interpretation · verify against dated records</span>'
+            '</div>'
+        )
+        with st.container(key="reflection_box"):
+            show_draft(reflection)
+    st.html(
+        '<div class="evidence-head">'
+        '<h3>Recalled facts</h3>'
+        '<span class="evidence-note">Raw records retrieved for this brief</span>'
+        '</div>'
+    )
     if not memories:
         st.caption("No facts retrieved for this brief.")
     for fact in memories:
@@ -187,26 +231,58 @@ def show_evidence(memories, reflection):
             show_draft(fact)
 
 
+def clear_archive_filters():
+    st.session_state["archive_search"] = ""
+    st.session_state["archive_status"] = "All"
+    st.session_state["archive_audience"] = "All"
+
+
 def show_archive():
-    st.subheader("Find a campaign", anchor=False)
-    st.caption("The sample archive is separate from your Hindsight bank.")
-    left, right = st.columns([1, 1.3], gap="medium")
+    st.caption("Separate from your Hindsight bank. Only published episodes carry measured synthetic outcomes.")
+    audiences = ["All"] + sorted({row["audience"] for row in CAMPAIGNS.values()})
+    statuses = ["All", "Published", "Reviewed", "Planned"]
+    left, right = st.columns([1.05, 1.25], gap="medium")
     with left:
-        search = st.text_input("Search examples", placeholder="Topic, audience, channel or source ID",
+        search = st.text_input("Search episodes", key="archive_search", placeholder="Topic, audience, channel or source ID",
                                icon=":material/search:")
-        matches = [row for row in reversed(CAMPAIGNS.values())
-                   if search.strip().casefold() in " ".join(str(v) for v in row.values()).casefold()]
-        st.caption(f"{len(matches)} of {len(CAMPAIGNS)} episodes")
+        status_col, audience_col = st.columns(2)
+        status_filter = status_col.selectbox("Status", statuses, key="archive_status")
+        audience_filter = audience_col.selectbox("Audience", audiences, key="archive_audience")
+        query = search.strip().casefold()
+        matches = [
+            row for row in reversed(CAMPAIGNS.values())
+            if (status_filter == "All" or row["status"] == status_filter.lower())
+            and (audience_filter == "All" or row["audience"] == audience_filter)
+            and query in " ".join(str(v) for v in row.values()).casefold()
+        ]
+        filtered = bool(query or status_filter != "All" or audience_filter != "All")
+        with st.container(horizontal=True, vertical_alignment="center"):
+            st.caption(f"{len(matches)} of {len(CAMPAIGNS)} episodes")
+            if filtered:
+                st.button("Clear filters", type="tertiary", key="archive_clear", on_click=clear_archive_filters)
         if matches:
-            chosen = st.selectbox("Campaign episode", [row["id"] for row in matches],
-                                  format_func=lambda key: CAMPAIGNS[key]["angle"] + " · " + key)
+            ids = [row["id"] for row in matches]
+            if st.session_state.get("archive_episode") not in ids:
+                st.session_state["archive_episode"] = ids[0]
+            with st.container(height=280, border=True):
+                chosen = st.radio(
+                    "Campaign episode",
+                    ids,
+                    key="archive_episode",
+                    label_visibility="collapsed",
+                    format_func=lambda key: (
+                        f"{CAMPAIGNS[key]['angle']} — {key} · "
+                        f"{CAMPAIGNS[key]['recorded_at'][:10]} · {CAMPAIGNS[key]['status'].title()}"
+                    ),
+                )
     with right, st.container(key="episode"):
         if matches:
             row = CAMPAIGNS[chosen]
-            st.caption(f"{row['audience']} · {row['channel'].title()} · {row['status'].title()}")
+            st.caption(f"{row['audience']} · {row['channel'].title()}")
             show_episode(row)
         else:
-            st.write("Try a different search or clear the field to see all episodes.")
+            st.markdown("**No matching episodes**")
+            st.write("Try a different search, loosen the status or audience filter, or clear filters to see all episodes.")
 
 
 def open_strategy():
@@ -215,8 +291,24 @@ def open_strategy():
 
 
 def open_sample(name):
+    sample_scopes = {item["scope"] for item in EXAMPLES.values()}
+    if "brief" in st.session_state:
+        current = (
+            st.session_state.get("brief", ""),
+            st.session_state.get("audience", ""),
+            st.session_state.get("channel", "Blog"),
+        )
+        normalized = (current[0].strip(), current[1].strip(), current[2])
+        if (normalized[0] or normalized[1]) and normalized not in sample_scopes:
+            st.session_state["saved_custom_brief"] = current
     st.session_state["brief"], st.session_state["audience"], st.session_state["channel"] = EXAMPLES[name]["scope"]
     open_strategy()
+
+
+def restore_brief():
+    saved = st.session_state.pop("saved_custom_brief", None)
+    if saved:
+        st.session_state["brief"], st.session_state["audience"], st.session_state["channel"] = saved
 
 
 def home():
@@ -243,7 +335,7 @@ def home():
                 _, audience, channel = item["scope"]
                 col.button(f"**{name}**  \n{audience} · {channel}", key=f"sample_{index}",
                            on_click=open_sample, args=(name,), width="stretch",
-                           icon=":material/north_east:", icon_position="right")
+                           icon=":material/arrow_forward:", icon_position="right")
         with st.expander("Help and tips", icon=":material/help:"):
             st.markdown((ROOT / "USER_GUIDE.md").read_text(encoding="utf-8"))
         return
@@ -267,10 +359,11 @@ def home():
         with st.container(border=True):
             st.markdown(example)
         with st.container(horizontal=True):
+            if step > 1:
+                st.button("Back", on_click=st.session_state.update, args=({"lesson": step - 1},))
             if step < 4:
                 st.button("Next", type="primary", on_click=st.session_state.update, args=({"lesson": step + 1},))
             else:
-                st.button("Open strategist", type="primary", on_click=open_strategy)
-            if step > 1:
-                st.button("Back", on_click=st.session_state.update, args=({"lesson": step - 1},))
+                st.button("Try this example", type="primary", on_click=open_sample, args=("Trial onboarding",))
+                st.button("Open strategist", on_click=open_strategy)
             st.button("Exit tour", on_click=st.session_state.update, args=({"lesson": 0},))

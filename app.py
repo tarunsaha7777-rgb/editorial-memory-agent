@@ -6,6 +6,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from html import escape
 from uuid import uuid4
 from datetime import datetime, timezone
 
@@ -13,8 +14,8 @@ import streamlit as st
 import workspaces
 from access import current_account, explorer_login, private_briefs
 from editorial import (
-    CAMPAIGNS, EXAMPLES, home, masthead, open_sample, show_archive, show_draft, show_episode,
-    show_evidence, show_verdict, spotlight,
+    CAMPAIGNS, EXAMPLES, home, masthead, open_sample, restore_brief, show_archive, show_draft,
+    show_episode, show_evidence, show_verdict, spotlight, verdict_label,
 )
 from github_mcp import GitHubMCPError, fetch_repository_context
 
@@ -371,11 +372,9 @@ def display_result(body):
             else:
                 st.text(f"Both drafts used {state['models'][0]}")
     if "baseline" in state:
-        left, right = st.columns(2)
         headings = ("Without memory", "With sample history" if state.get("sample") else "With Hindsight")
         first = state["baseline"]
     elif compared and latest["before"]:
-        left, right = st.columns(2)
         headings = ("Before feedback", "Revised recommendation")
         first = latest["before"]
     else:
@@ -383,6 +382,16 @@ def display_result(body):
             st.caption("This recommendation predates your latest feedback.")
         show_draft(body)
         return
+    eyebrow, label, _, _ = verdict_label(state, example)
+    # Render the compact comparison anchor ABOVE the columns so it stays tied to long drafts.
+    st.html(
+        f'<div class="verdict-strip" role="note">'
+        f'<span class="verdict-strip-tag">{escape(eyebrow)}</span>'
+        f'<strong>{escape(label)}</strong>'
+        f'<span class="verdict-strip-sep">{escape(headings[0])} vs. {escape(headings[1])}</span>'
+        f'</div>'
+    )
+    left, right = st.columns(2)
     with left, st.container(key="without"):
         st.subheader(headings[0])
         show_draft(first)
@@ -422,7 +431,7 @@ with welcome:
 for number, (panel, (name, title, detail)) in enumerate(zip(panels[1:], features), 1):
     with panel:
         with st.container(horizontal=True, vertical_alignment="center", key=f"chapter_{number}"):
-            st.html(f'<div id="tool-{number}" class="board-title"><span>{number:02} / {name}</span><h2>{title}</h2><p>{detail}</p></div>')
+            st.html(f'<div id="tool-{number}" class="board-title"><span>{name}</span><h2>{title}</h2><p>{detail}</p></div>')
             if board:
                 st.button(f"Open {name} only", key=f"focus_{number}", icon=":material/open_in_full:",
                           on_click=state.update, args=({"landing_tab": name},))
@@ -457,6 +466,11 @@ with strategy:
             st.caption(f"Latest feedback · {latest['decision']} · {latest['item']['timestamp'][:10]}")
             st.text(latest["note"])
 
+        if state.get("saved_custom_brief"):
+            with st.container(horizontal=True, vertical_alignment="center", key="restore_bar"):
+                st.caption("Your previous custom brief is saved.")
+                st.button("Restore previous brief", icon=":material/undo:", type="tertiary",
+                          on_click=restore_brief)
         action = "Revise with feedback" if latest and latest["before"] else "Check history and recommend"
         run_brief = st.button(action, icon=":material/auto_awesome:", type="primary", width="stretch")
         compare = st.button("Compare with and without memory" if live_comparison else "Preview sample comparison",
@@ -485,7 +499,7 @@ with strategy:
 
     with summary:
         if "result" not in state:
-            spotlight(example or EXAMPLES["API performance"])
+            spotlight(example)
         else:
             with st.container(key="verdict"):
                 body = show_verdict(state, example)
@@ -532,12 +546,23 @@ with archive:
     show_archive()
 
 with learn:
-    st.subheader("Record feedback")
-    st.text(f"{brief}  ·  {audience}  ·  {channel}")
+    st.html(
+        f'<div class="brief-summary">'
+        f'<div class="brief-summary-label">Active brief</div>'
+        f'<div class="brief-summary-text">{escape(brief.strip() or "No brief entered")}</div>'
+        f'<div class="brief-summary-meta">{escape(audience.strip() or "No audience")} · {escape(channel)}</div>'
+        f'</div>'
+    )
     if limited:
-        st.caption("Preview feedback here. Saving feedback requires a connected team account.")
+        st.info("Preview feedback here. Saving feedback requires a connected team account.")
     elif not has_hindsight:
-        st.caption("Saving requires a configured Hindsight bank. You can still preview the form.")
+        st.info("Saving requires a configured Hindsight bank. Open Connections in the top bar to check setup — you can still preview the form.")
+    pending_save = state.get("pending_save")
+    if pending_save:
+        st.info(
+            f"Pending retry ID: `{pending_save['item']['document_id']}`. "
+            "Retrying this same note reuses that document ID so it is not duplicated."
+        )
     form_id = state["form_id"]
     with st.form("feedback_" + form_id):
         st.text_input("Topic / angle reviewed", brief, key=form_id + "_angle", max_chars=4000)
@@ -548,9 +573,17 @@ with learn:
     if state.pop("saved_notice", None) == scope:
         st.success(f"Feedback saved to Hindsight. Choose **{action}** in Editorial Strategist to use it.")
     if entries:
+        matched_ids = state.get("matched_ids", set())
         with st.expander(f"Feedback for this brief · {len(entries)} this session"):
             for entry in reversed(entries):
-                st.caption(f"{entry['item']['timestamp'][:16].replace('T', ' ')} UTC · {entry['decision']}")
+                doc_id = entry["item"]["document_id"]
+                if "result" not in state:
+                    recall_note = "Saved this session · run brief to check recall"
+                elif doc_id in matched_ids:
+                    recall_note = f"Matched document ID {doc_id}"
+                else:
+                    recall_note = f"Session note · ID {doc_id} not matched in latest run"
+                st.caption(f"{entry['item']['timestamp'][:16].replace('T', ' ')} UTC · {entry['decision']} · {recall_note}")
                 st.text(entry["angle"] + " — " + entry["note"])
 
 

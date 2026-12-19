@@ -8,11 +8,11 @@ enableStaticServing = true
 base = "light"
 font = "DM Sans, sans-serif"
 headingFont = "DM Sans, sans-serif"
-primaryColor = "#5d43c4"
-backgroundColor = "#faf9f6"
-secondaryBackgroundColor = "#f3f1fa"
-textColor = "#211f2a"
-borderColor = "#dedce4"
+primaryColor = "#b53808"
+backgroundColor = "#faf9f7"
+secondaryBackgroundColor = "#f2f0ec"
+textColor = "#1a1613"
+borderColor = "#d9d3cb"
 showWidgetBorder = true
 baseRadius = "0.7rem"
 

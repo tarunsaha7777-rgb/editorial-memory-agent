@@ -92,6 +92,52 @@ class AppWorkflow(unittest.TestCase):
         self.assertEqual(self.app.session_state["lesson"], 0)
         self.send.assert_not_called()
 
+    def test_tour_can_carry_trial_onboarding_example(self):
+        self.start(BANK, MODEL)
+        for label in ("Take the tour", "Next", "Next", "Next", "Try this example"):
+            self.click(label)
+        self.assertEqual(self.app.radio[0].value, "Editorial Strategist")
+        self.assertEqual(self.app.text_input(key="audience").value, "Product managers")
+        self.assertEqual(self.app.selectbox(key="channel").value, "LinkedIn")
+        self.assertIn("trial onboarding", self.app.text_area(key="brief").value)
+        self.send.assert_not_called()
+
+    def test_custom_brief_is_neutral_and_preserved_across_sample_switch(self):
+        self.start()
+        custom = "Quarterly engineering incident digest"
+        self.app.text_area(key="brief").set_value(custom).run()
+        self.assertFalse(self.app.exception)
+        html_blocks = " ".join(str(el.value) for el in self.app.get("html"))
+        self.assertIn("No sample match yet", html_blocks)
+        self.assertNotIn("Percentile glossary", html_blocks)
+        self.click("Trial onboarding")
+        self.assertIn("trial onboarding", self.app.text_area(key="brief").value)
+        self.assertIn("Restore previous brief", [b.label for b in self.app.button])
+        self.click("Restore previous brief")
+        self.assertEqual(self.app.text_area(key="brief").value, custom)
+        self.assertNotIn("saved_custom_brief", self.app.session_state)
+        self.send.assert_not_called()
+
+    def test_archive_filters_zero_match_and_clear(self):
+        self.start()
+        self.app.radio[0].set_value("Campaign archive").run()
+        self.app.selectbox(key="archive_status").set_value("Reviewed").run()
+        self.assertTrue(any(c.value == "7 of 40 episodes" for c in self.app.caption))
+        self.assertIn("REVIEWED · NO MEASURED RESULT", " ".join(str(el.value) for el in self.app.get("html")))
+        self.app.text_input(key="archive_search").set_value("xyznonexistent").run()
+        self.assertTrue(any(c.value == "0 of 40 episodes" for c in self.app.caption))
+        self.click("Clear filters")
+        self.assertTrue(any(c.value == "40 of 40 episodes" for c in self.app.caption))
+        self.send.assert_not_called()
+
+    def test_pending_save_retry_id_is_visible_in_feedback(self):
+        self.start(BANK)
+        self.app.text_area[1].set_value("Keep concrete examples")
+        self.send.side_effect = [URLError("offline")]
+        self.save()
+        pending_id = self.app.session_state["pending_save"]["item"]["document_id"]
+        self.assertTrue(any(pending_id in info.value for info in self.app.info))
+
     def recommend(self):
         self.click("Check history and recommend")
 
