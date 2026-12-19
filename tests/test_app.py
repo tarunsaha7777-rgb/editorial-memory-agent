@@ -61,9 +61,11 @@ class AppWorkflow(unittest.TestCase):
 
     def test_board_focus_and_return(self):
         self.start()
-        self.assertEqual(len([b for b in self.app.button if b.label.endswith(" only")]), 4)
+        self.assertFalse(any(b.label.endswith(" only") for b in self.app.button))
         self.app.text_area(key="brief").set_value("New campaign").run()
-        self.click("Open Campaign archive only")
+        self.click("↓ Editorial Strategist")
+        self.click("↓ Memory Explorer")
+        self.click("↓ Campaign archive")
         self.assertEqual(self.app.radio[0].value, "Campaign archive")
         self.app.radio[0].set_value("Home").run()
         self.assertEqual(self.app.text_area(key="brief").value, "New campaign")

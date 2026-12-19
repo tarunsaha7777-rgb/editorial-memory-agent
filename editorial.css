@@ -15,7 +15,7 @@
     [data-testid="stMain"] div:has(> .st-key-workspace) {position:sticky;top:0;z-index:50}
 }
 .st-key-workspace {background:linear-gradient(#101311 85%,#101311f5);padding:10px 0;border-bottom:1px solid var(--rule)}
-.mast,.mode,.window-bar,.step-links,.measure {display:flex;align-items:center}
+.mast,.mode,.window-bar,.st-key-page_links,.measure {display:flex;align-items:center}
 .mast {gap:12px}
 .mast h1 {font-size:22px;letter-spacing:-.055em;padding:0;margin:0}
 .mast em {font-style:normal;font-weight:400}
@@ -34,7 +34,7 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
 .st-key-landing_tab label>div:first-child {position:absolute;opacity:0}
 .st-key-landing_tab label p {font-size:13px;color:inherit}
 .st-key-landing_tab label:is(:hover,:has(input:checked)) p {color:var(--accent)}
-.st-key-landing_tab label:focus-within,.step-links a:focus-visible {outline:2px solid #ffda79;outline-offset:3px}
+.st-key-landing_tab label:focus-within,.st-key-page_links button:focus-visible {outline:2px solid #ffda79;outline-offset:3px}
 
 /* Main board */
 .st-key-main_board {
@@ -49,7 +49,7 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
 .window-bar span {position:absolute;left:22px;width:13px;height:13px;background:#ff6158;
     border-radius:50%;box-shadow:22px 0 #ffbd44,44px 0 #31c950}
 .specimen {position:relative;display:flow-root;padding:clamp(22px,4vh,50px) 5% 0}
-.step-links,.measure {justify-content:space-between;gap:14px}
+.st-key-page_links,.measure {justify-content:space-between;gap:14px}
 .wordmark {display:grid;grid-template-columns:minmax(0,9fr) minmax(0,7fr);margin:clamp(36px,7vh,94px) 0 clamp(80px,9vh,108px);
     box-shadow:inset 0 6px 14px #0006,0 1px #ffffff21;background-color:#191b19;border:1px solid #50524f;background-image:linear-gradient(90deg,#50524f 1px,transparent 1px);background-size:6.25% 100%}
 .wordmark img {filter:drop-shadow(0 6px 3px #0009);display:block;min-width:0;width:100%;height:auto}
@@ -76,14 +76,15 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
 .takeaway {border-top:1px solid var(--rule);margin:24px 0 15px;padding-top:18px}
 .credit,.unit {font-size:13px}
 .st-key-verdict {border-top:3px solid #ffdb78}
-[data-testid="stMain"]:has(.step-links) {scroll-behavior:smooth;scroll-padding-top:76px}
-#tool-0 {scroll-margin-top:4rem}
-[class*="st-key-section_"]:has(.step-links) {min-height:calc(100svh - 76px);padding:24px 0}
-.st-key-section_0:has(.step-links) {min-height:calc(100svh - 164px);padding:0}
-.step-links {border-top:1px solid var(--rule);padding-top:8px}
-.step-links a {color:var(--paper);text-decoration:none;padding:12px 0;font-size:14px}
-.step-links a:last-child {margin-left:auto;text-align:right}
-.step-links a:hover {color:var(--accent);text-decoration:underline}
+[data-testid="stMain"] {scroll-padding-top:76px;overscroll-behavior-y:contain}
+.st-key-page_links {border-top:1px solid var(--rule);padding-top:12px;margin-top:12px;flex-wrap:wrap}
+.st-key-section_0 .st-key-page_links {justify-content:flex-end}
+@media(max-height:800px) and (min-width:791px){
+    .wordmark {margin-block:24px 62px}
+    .specimen {padding-top:8px}
+    .st-key-main_board {padding-bottom:28px}
+    .plates {width:108px}
+}
 @media(max-width:950px){
     .st-key-workspace {gap:6px}
 }
@@ -91,7 +92,6 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
     .st-key-workspace {position:static;flex-direction:column;align-items:flex-start}
     .st-key-workspace > div {flex:0 0 auto!important;width:100%;max-width:100%}
     .st-key-account_actions,.st-key-tools {justify-content:flex-start;flex-wrap:wrap;max-width:100%}
-    .st-key-account_actions button {padding:5px 8px}
     .st-key-account_actions button p {font-size:13px}
     .st-key-landing_tab [role=radiogroup] {justify-content:flex-start;gap:0 8px}
     .st-key-landing_tab label {min-height:34px}
@@ -103,7 +103,7 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
     .wordmark img:last-child {width:77.7778%;justify-self:end}
     .wordmark img:first-child {border-bottom:1px solid #50524f}
     .window-bar span {left:14px;width:10px;height:10px;box-shadow:16px 0 #ffbd44,32px 0 #31c950}
-    [data-testid="stMain"]:has(.step-links) {scroll-padding-top:0;--header-height:0px}
+    [data-testid="stMain"] {scroll-padding-top:0}
     .board-title {scroll-margin-top:0}
 }
 
@@ -165,51 +165,45 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
 @media(prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine){
     .plates {transition:transform var(--slow) var(--ease)}
     .st-key-main_board:hover .plates {transform:rotateX(53deg) rotateZ(-30deg)}
-    .st-key-actions button,.st-key-workspace button,.step-links a {transition:transform var(--fast) var(--ease)}
-    .st-key-actions button:hover,.st-key-workspace button:hover,.step-links a:hover {transform:translateY(-2px)}
+    .st-key-actions button,.st-key-workspace button,.st-key-page_links button {transition:transform var(--fast) var(--ease)}
+    .st-key-actions button:hover,.st-key-workspace button:hover,.st-key-page_links button:hover {transform:translateY(-2px)}
     .st-key-actions button:active,.st-key-workspace button:active {transform:translateY(2px)}
 }
-/* Track the untransformed wrapper so the animation never feeds back into
-   scroll distance. Named ranges leave long forms still while in use. */
-@supports (view-timeline-name:--page) and (animation-range:entry 0% exit 100%) {
-    @media(prefers-reduced-motion:no-preference) {
-        [data-testid="stMain"] div:has(> [class*="st-key-section_"] .step-links) {
-            view-timeline-name:--page;
-            view-timeline-inset:var(--header-height,76px) 0;
-        }
-        [class*="st-key-section_"]:has(.step-links) {
-            animation:page-depth linear both;
-            animation-timeline:--page;
-            animation-range:entry 0% exit 100%;
-        }
-        .memory-stack {animation:drift linear both;animation-timeline:view();animation-range:exit 0% exit 100%}
+@media(prefers-reduced-motion:no-preference){
+    [class*="st-key-section_"] {
+        animation:page-in 390ms var(--ease) backwards;
     }
 }
-@keyframes page-depth {
-    entry 0% {
-        opacity:.32;
-        transform-origin:50% 0;
-        transform:perspective(1400px) translateZ(-280px) rotateX(-3deg);
-    }
-    entry 48% {
-        opacity:.94;
-        transform-origin:50% 0;
-        transform:perspective(1400px) translateZ(-38px) rotateX(-.4deg);
-    }
-    entry 72% {opacity:1;transform-origin:50% 0;transform:none}
-    exit 24% {opacity:1;transform-origin:50% 100%;transform:none}
-    exit 50% {
-        opacity:.88;
-        transform-origin:50% 100%;
-        transform:perspective(1400px) translateZ(-60px) rotateX(.6deg);
-    }
-    exit 100% {
-        opacity:.24;
-        transform-origin:50% 100%;
-        transform:perspective(1400px) translateZ(-340px) rotateX(3deg);
-    }
+@keyframes page-in {
+    from {opacity:0;transform:perspective(1200px) translateZ(-175px) translateY(24px)}
+    to {opacity:1;transform:none}
 }
-@keyframes drift {to {transform:translateY(-24px) rotate(-6deg)}}
-@media(prefers-reduced-motion:reduce){
-    [data-testid="stMain"]:has(.step-links) {scroll-behavior:auto}
+
+/* Keep the default desktop tools within one screen. Expanded results can grow. */
+[data-testid="stMain"] .board-title h2 {margin:0;line-height:1.1;padding:4px 0 8px}
+.board-title {padding-top:12px}
+.board-title p {margin:0;max-width:90ch;font-size:15px}
+.st-key-page_links {margin-top:0;padding-top:8px}
+@media(min-width:791px) {
+    [data-testid="stMainBlockContainer"] {padding-block:6px 8px}
+    [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"],
+    [class*="st-key-section_"] {gap:8px}
+    [data-testid="stMain"] .board-title h2 {font-size:clamp(28px,4vh,40px)}
+    .spotlight {padding:18px 24px}
+    .spotlight h2 {margin:6px 0}
+    .measure {margin-top:12px}
+    .takeaway {margin:14px 0 8px;padding-top:12px}
+}
+
+@media(max-width:790px){
+    [data-testid="stMainBlockContainer"] {padding-block:2px 8px}
+    [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"],
+    [class*="st-key-section_"] {gap:6px}
+    .window-bar {height:32px}
+    .st-key-main_board {padding-bottom:16px}
+    .specimen {padding-top:4px}
+    .specimen p {margin-bottom:12px}
+    .memory-stack {height:90px;margin:-12px auto 8px}
+    .plates {transform:scale(.72) rotateX(58deg) rotateZ(-38deg)}
+    .st-key-section_0 .st-key-page_links {display:none}
 }

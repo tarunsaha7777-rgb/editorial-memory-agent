@@ -1,6 +1,7 @@
 """Presentation helpers and explicitly illustrative comparisons for the sample archive."""
 
 from base64 import b64encode
+import inspect
 import json
 import re
 from html import escape
@@ -54,8 +55,6 @@ def masthead(has_memory, provider, has_model, has_github, *, guest=False, regist
     else:
         mode = "Memory configured" if has_memory else "Cold start"
     st.html(ROOT / "editorial.css")
-    # Keep the scroll target outside the sticky header.
-    st.html('<div id="tool-0" aria-hidden="true"></div>')
     with st.container(horizontal=True, vertical_alignment="center", key="workspace"):
         st.html("""
         <div class="mast">
@@ -306,3 +305,21 @@ def home():
             if step > 1:
                 st.button("Back", on_click=st.session_state.update, args=({"lesson": step - 1},))
             st.button("Exit tour", on_click=st.session_state.update, args=({"lesson": 0},))
+
+
+def page_navigation(sections, active):
+    with st.container(horizontal=True, key="page_links"):
+        for direction, arrow in ((-1, "↑"), (1, "↓")):
+            target = active + direction
+            if 0 <= target < len(sections):
+                name = sections[target]
+                st.button(f"{arrow} {name}", key=f"page_{active}_{target}",
+                          on_click=st.session_state.update, args=({"landing_tab": name},))
+    # Only a local script and the numeric selection enter the script context.
+    script = (ROOT / "navigation.js").read_text(encoding="utf-8").replace("PAGE_INDEX", str(active))
+    markup = f"<script>{script}</script>"
+    if "unsafe_allow_javascript" in inspect.signature(st.html).parameters:
+        st.html(markup, unsafe_allow_javascript=True)
+    else:
+        import streamlit.components.v1 as components
+        components.html(markup, height=0)

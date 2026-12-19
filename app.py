@@ -13,7 +13,7 @@ import streamlit as st
 import workspaces
 from access import current_account, explorer_login, private_briefs
 from editorial import (
-    CAMPAIGNS, EXAMPLES, home, masthead, show_archive, show_draft, show_episode,
+    CAMPAIGNS, EXAMPLES, page_navigation, home, masthead, show_archive, show_draft, show_episode,
     show_evidence, show_verdict, spotlight,
 )
 from github_mcp import GitHubMCPError, fetch_repository_context
@@ -416,10 +416,9 @@ welcome, strategy, explorer, archive, learn = panels = [
 ]
 if selected != "Home":
     state["lesson"] = 0
-board = selected == "Home" and not state.get("lesson")
-if not board:
-    hidden = ", ".join(f".st-key-section_{i}" for i, name in enumerate(sections) if name != selected)
-    st.html(f"<style>{hidden} {{display:none !important}}</style>")
+active = sections.index(selected)
+hidden = ", ".join(f"div:has(> .st-key-section_{i})" for i in range(len(sections)) if i != active)
+st.html(f"<style>{hidden} {{display:none !important}}</style>")
 
 with welcome:
     home()
@@ -427,9 +426,6 @@ with welcome:
 for number, (panel, (name, title, detail)) in enumerate(zip(panels[1:], features), 1):
     with panel:
         st.html(f'<div id="tool-{number}" class="board-title"><h2>{title}</h2><p>{detail}</p></div>')
-        if board:
-            st.button(f"Open {name} only", key=f"focus_{number}", icon=":material/open_in_full:",
-                      on_click=state.update, args=({"landing_tab": name},))
 
 with strategy:
     composer, summary = st.columns([1.23, 1], gap="medium")
@@ -625,13 +621,6 @@ elif github_panel is not None:
                     st.error(f"GitHub MCP import failed: {exc}")
 
 
-if board:
-    for index, panel in enumerate(panels):
-        links = []
-        if index:
-            links.append(f'<a href="#tool-{index - 1}">↑ {sections[index - 1]}</a>')
-        if index < len(features):
-            links.append(f'<a href="#tool-{index + 1}">{sections[index + 1]} ↓</a>')
-        else:
-            links.append('<a href="#tool-0">Back to top ↑</a>')
-        panel.html(f'<nav class="step-links" aria-label="After {sections[index]}">{"".join(links)}</nav>')
+if not state.get("lesson"):
+    with panels[active]:
+        page_navigation(sections, active)
