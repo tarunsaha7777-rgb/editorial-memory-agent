@@ -41,7 +41,7 @@
     const option = choices()[index + direction];
     const current = panel(index);
     if (!option || !current || !choices()[index]?.checked) return;
-    state.until = Date.now() + 680;
+    state.until = Date.now() + 740;
     const switchPage = () => {
       if (signal.aborted || !choices()[index]?.checked) return;
       option.click();
@@ -49,10 +49,11 @@
       main.scrollTop = 0;
     };
     if (reduced.matches) return switchPage();
+    main.style.setProperty("--entry-y", direction * 16 + "px");
     const motion = current.animate([
       {transform:"none", opacity:1},
-      {transform:"perspective(1200px) translateZ(-65px) translateY(" + (-direction * 10) + "px)", opacity:.55}
-    ], {duration:165, easing:"cubic-bezier(.4,0,.65,1)", fill:"forwards"});
+      {transform:"perspective(1200px) translateZ(-32px) translateY(" + (-direction * 14) + "px)", opacity:.12}
+    ], {duration:260, easing:"cubic-bezier(.42,0,.7,1)", fill:"forwards"});
     motion.onfinish = switchPage;
     signal.addEventListener("abort", () => motion.cancel(), {once:true});
     // Restore the current page if a server connection drops mid-transition.
