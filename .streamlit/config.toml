@@ -2,14 +2,15 @@
 toolbarMode = "minimal"
 
 [theme]
-base = "light"
-primaryColor = "#155644"
-backgroundColor = "#f7f7f2"
-secondaryBackgroundColor = "#eef1eb"
-textColor = "#192f29"
-borderColor = "#d6ded6"
+base = "dark"
+font = "monospace"
+primaryColor = "#ff604c"
+backgroundColor = "#101311"
+secondaryBackgroundColor = "#242625"
+textColor = "#eeefeb"
+borderColor = "#494d49"
 showWidgetBorder = true
-baseRadius = "0.65rem"
+baseRadius = "0.35rem"
 
 [browser]
 gatherUsageStats = false

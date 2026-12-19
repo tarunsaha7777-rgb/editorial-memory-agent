@@ -1,5 +1,6 @@
 """Presentation helpers and explicitly illustrative comparisons for the sample archive."""
 
+from base64 import b64encode
 import json
 import re
 from html import escape
@@ -210,33 +211,53 @@ def open_strategy():
     st.session_state["lesson"] = 0
 
 
+# Original single-stroke capitals on an equal-width specimen grid.
+GLYPHS = {
+    "E": "M48 22H12V78H48 M12 49H43",
+    "D": "M12 22H26Q48 22 48 46V54Q48 78 26 78H12Z",
+    "I": "M12 22H48M30 22V78M12 78H48",
+    "T": "M10 22H50M30 22V78",
+    "O": "M12 42Q12 21 30 21T48 42V58Q48 79 30 79T12 58Z",
+    "R": "M12 78V22H32Q48 22 48 38T32 54H12M33 54L48 78",
+    "A": "M10 78L26 22H34L50 78M17 60H43",
+    "L": "M13 22V78H48",
+    "M": "M10 78V22H13L30 54L47 22H50V78",
+    "Y": "M10 22L30 53L50 22M30 53V78",
+    "*": "M30 20V50M15 35H45M19 24L41 46M19 46L41 24",
+}
+
+
+def display_letters(word):
+    width = len(word) * 60
+    cells = "".join(
+        f'<path transform="translate({i*60} 0)" d="{GLYPHS[ch]}" '
+        f'stroke="{"#ff523f" if ch == "*" else "#efefeb"}" stroke-width="{6 if ch == "*" else 10}"/>'
+        for i, ch in enumerate(word)
+    )
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} 100" '
+           f'fill="none" stroke-linecap="square">{cells}</svg>')
+    # Streamlit strips inline SVG from st.html.
+    encoded = b64encode(svg.encode()).decode()
+    return f'<img alt="" src="data:image/svg+xml;base64,{encoded}">'
+
+
 def home():
     step = st.session_state.get("lesson", 0)
     if not step:
         invited = not st.session_state.get("tour_seen")
-        with st.container(key="invitation" if invited else "welcome"):
-            if invited:
-                intro = """<div class="kicker">WELCOME TO EDITORIAL MEMORY</div>
-                <h2>New here?<br><em>Take a tour.</em></h2>
-                <p>Follow one idea from a first brief to a sharper angle in four steps. Try a sample without changing your saved work.</p>"""
-            else:
-                intro = """<div class="kicker">CONTENT STRATEGY</div>
-                <h2>What should you<br>write <em>next?</em></h2>
-                <p>Explore past campaigns, compare angles and plan your next piece.</p>"""
+        with st.container(key="main_board"):
             st.html(f"""
-            <div class="cover">
-              <div class="intro">{intro}</div>
-              <div class="art" aria-hidden="true"><div class="orbit"></div>
-              <div class="file"></div><div class="sheet"><small>CAMPAIGN NOTES</small>
-              <strong>Trial onboarding</strong><div class="ink"></div>
-              <div class="chart"><i></i><i></i><i></i><i></i><i></i></div></div>
-              <div class="front"></div><div class="spark">✳</div></div>
+            <div class="window-bar"><span aria-hidden="true"></span>Main board</div>
+            <div class="specimen">
+              <div class="folio"><span>Content strategy</span><span>{len(CAMPAIGNS):02} sample campaigns</span></div>
+              <div class="wordmark" role="img" aria-label="Editorial Memory">
+                {display_letters("EDITORIAL")}{display_letters("*MEMORY")}
+              </div>
+              <p>Check past campaigns for <mark>overlap</mark>, find a fresh angle and save what you learn.</p>
             </div>""")
             with st.container(horizontal=True, key="actions"):
-                if not invited:
-                    st.button("Open strategist", type="primary", on_click=open_strategy)
-                st.button("Take the tour", type="primary" if invited else "secondary",
-                          icon=":material/play_circle:", on_click=st.session_state.update,
+                st.button("Open strategist", type="primary", on_click=open_strategy)
+                st.button("Take the tour", icon=":material/play_circle:", on_click=st.session_state.update,
                           args=({"lesson": 1, "tour_seen": True},))
                 if invited:
                     st.button("Skip for now", on_click=st.session_state.update,

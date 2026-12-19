@@ -48,6 +48,15 @@ class AppWorkflow(unittest.TestCase):
         button.click().run()
         self.assertFalse(self.app.exception)
 
+    def test_main_board_before_tour(self):
+        self.start()
+        self.assertEqual(self.app.radio[0].value, "Home")
+        board = next(item.proto.body for item in self.app.get("html") if 'class="wordmark"' in item.proto.body)
+        self.assertEqual(board.count("data:image/svg+xml;base64,"), 2)
+        self.assertIn('aria-label="Editorial Memory"', board)
+        self.click("Open strategist")
+        self.assertEqual(self.app.radio[0].value, "Editorial Strategist")
+
     def test_board_focus_and_return(self):
         self.start()
         self.assertEqual(len([b for b in self.app.button if b.label.endswith(" only")]), 4)
