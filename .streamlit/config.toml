@@ -1,15 +1,30 @@
 [client]
 toolbarMode = "minimal"
 
+[server]
+enableStaticServing = true
+
 [theme]
 base = "light"
-primaryColor = "#155644"
-backgroundColor = "#f7f7f2"
-secondaryBackgroundColor = "#eef1eb"
-textColor = "#192f29"
-borderColor = "#d6ded6"
+font = "DM Sans, sans-serif"
+headingFont = "DM Sans, sans-serif"
+primaryColor = "#5d43c4"
+backgroundColor = "#faf9f6"
+secondaryBackgroundColor = "#f3f1fa"
+textColor = "#211f2a"
+borderColor = "#dedce4"
 showWidgetBorder = true
-baseRadius = "0.65rem"
+baseRadius = "0.7rem"
+
+[[theme.fontFaces]]
+family = "DM Sans"
+url = "app/static/dm-sans.ttf"
+weight = "100 1000"
+
+[[theme.fontFaces]]
+family = "Instrument Serif"
+url = "app/static/instrument-serif-italic.ttf"
+style = "italic"
 
 [browser]
 gatherUsageStats = false

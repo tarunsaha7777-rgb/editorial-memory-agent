@@ -13,7 +13,7 @@ import streamlit as st
 import workspaces
 from access import current_account, explorer_login, private_briefs
 from editorial import (
-    CAMPAIGNS, EXAMPLES, home, masthead, show_archive, show_draft, show_episode,
+    CAMPAIGNS, EXAMPLES, home, masthead, open_sample, show_archive, show_draft, show_episode,
     show_evidence, show_verdict, spotlight,
 )
 from github_mcp import GitHubMCPError, fetch_repository_context
@@ -36,7 +36,7 @@ def load_local_env():
 
 
 load_local_env()
-st.set_page_config(page_title="Editorial Memory", page_icon="📚", layout="wide")
+st.set_page_config(page_title="Editorial Memory", page_icon=":material/auto_stories:", layout="wide")
 
 
 space_account = workspaces.workspace()
@@ -282,11 +282,6 @@ def save_feedback(scope, form_id):
             state["saved_notice"] = scope
 
 
-def load_example(name):
-    example = EXAMPLES[name]
-    state["brief"], state["audience"], state["channel"] = example["scope"]
-
-
 def run_recommendation(comparing, progress):
     recalled = []
     reflection = ""
@@ -403,10 +398,10 @@ live_comparison = has_hindsight and bool(provider_key)
 github_panel = masthead(has_hindsight, provider, bool(provider_key), not limited and not space_account and bool(os.getenv("GITHUB_PERSONAL_ACCESS_TOKEN")),
          guest=guest, registration=workspaces.enabled() or bool(os.getenv("BLOB_READ_WRITE_TOKEN")))
 features = [
-    ("Editorial Strategist", "Plan a piece", "Start with a brief. Compare a first draft with a recommendation informed by past work."),
-    ("Memory Explorer", "Review the evidence", "See which facts informed the recommendation and how Hindsight interpreted them."),
-    ("Campaign archive", "Explore past campaigns", f"Search {len(CAMPAIGNS)} synthetic records by topic and compare the outcomes."),
-    ("Feedback", "Record an editorial decision", "Save an edit, a rejection or a measured result for the next draft."),
+    ("Editorial Strategist", "Plan your next piece", "Compare a fresh draft with one informed by your campaign history."),
+    ("Memory Explorer", "Review the evidence", "See which facts informed your draft and how Hindsight interpreted them."),
+    ("Campaign archive", "Explore past campaigns", f"Browse {len(CAMPAIGNS)} synthetic examples of published work, reviews and plans."),
+    ("Feedback", "Record a decision", "Save an edit, a rejection or a measured result for the next draft."),
 ]
 sections = ["Home"] + [name for name, _, _ in features]
 selected = st.radio("Workspace", sections, horizontal=True, key="landing_tab", label_visibility="collapsed")
@@ -426,10 +421,11 @@ with welcome:
 
 for number, (panel, (name, title, detail)) in enumerate(zip(panels[1:], features), 1):
     with panel:
-        st.html(f'<div id="tool-{number}" class="board-title"><span>{number:02} / {name}</span><h2>{title}</h2><p>{detail}</p></div>')
-        if board:
-            st.button(f"Open {name} only", key=f"focus_{number}", icon=":material/open_in_full:",
-                      on_click=state.update, args=({"landing_tab": name},))
+        with st.container(horizontal=True, vertical_alignment="center", key=f"chapter_{number}"):
+            st.html(f'<div id="tool-{number}" class="board-title"><span>{number:02} / {name}</span><h2>{title}</h2><p>{detail}</p></div>')
+            if board:
+                st.button(f"Open {name} only", key=f"focus_{number}", icon=":material/open_in_full:",
+                          on_click=state.update, args=({"landing_tab": name},))
 
 with strategy:
     composer, summary = st.columns([1.23, 1], gap="medium")
@@ -498,7 +494,7 @@ with strategy:
         display_result(body)
     st.markdown("**Try a sample brief**")
     for col, name, icon in zip(st.columns(3), EXAMPLES, ("speed", "handshake", "ads_click")):
-        col.button(name, icon=f":material/{icon}:", width="stretch", on_click=load_example, args=(name,))
+        col.button(name, icon=f":material/{icon}:", width="stretch", on_click=open_sample, args=(name,))
 
 with explorer:
     if space_account and selected == "Memory Explorer":
@@ -521,15 +517,16 @@ with explorer:
                 explorer_login()
         else:
             st.caption("Open Memory Explorer to sign in and view your private history.")
-    elif state.get("sample"):
+    if state.get("sample"):
         st.subheader("Sample evidence")
-        for key in example["ids"]:
-            show_episode(CAMPAIGNS[key])
-    elif "result" in state:
+        for column, key in zip(st.columns(2), example["ids"]):
+            with column, st.container(border=True):
+                show_episode(CAMPAIGNS[key])
+    elif "result" in state and not limited:
         st.caption(state["memory_status"])
         show_evidence(state["memories"], state["reflection"])
-    else:
-        st.caption("Check a brief in Editorial Strategist to see its recalled facts and reflection here.")
+    elif not limited:
+        st.info("Check a brief in Editorial Strategist to see the recalled facts and reflection here.", icon=":material/manage_search:")
 
 with archive:
     show_archive()

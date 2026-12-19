@@ -57,22 +57,22 @@ def masthead(has_memory, provider, has_model, has_github, *, guest=False, regist
         st.html("""
         <div id="tool-0" class="mast">
           <span class="mark" aria-hidden="true"></span>
-          <h1>Editorial <em>Memory</em></h1>
+          <h1>Editorial Memory</h1>
         </div>
         """)
         if guest:
-            with st.container(horizontal=True, vertical_alignment="center", width=405, key="account_actions"):
+            with st.container(horizontal=True, vertical_alignment="center", width="content", key="account_actions"):
                 if registration:
                     st.button("Register", type="primary", on_click=st.session_state.update,
                               args=({"landing_tab": "Memory Explorer", "signup": True},))
                 st.button("Sign in", key="header_login", on_click=st.session_state.update,
                           args=({"landing_tab": "Memory Explorer", "signup": False},))
-                connections = st.popover("Connections", icon=":material/hub:")
+                connections = st.popover("Connections", icon=":material/tune:")
         else:
-            with st.container(horizontal=True, vertical_alignment="center", width=345, key="tools"):
+            with st.container(horizontal=True, vertical_alignment="center", width="content", key="tools"):
                 tone = "ready" if has_memory and has_model else "limited"
-                st.html(f'<span class="mode {tone}">{mode}</span>', width=155)
-                connections = st.popover("Connections", icon=":material/hub:")
+                st.html(f'<span class="mode {tone}">{mode}</span>', width="content")
+                connections = st.popover("Connections", icon=":material/tune:")
         with connections:
             if guest:
                 st.markdown("### Connections")
@@ -188,21 +188,25 @@ def show_evidence(memories, reflection):
 
 
 def show_archive():
-    st.subheader("Campaign archive")
-    st.caption("Synthetic examples bundled with the app. Your Hindsight bank may contain different records.")
-    search = st.text_input("Search examples", placeholder="Topic, audience, channel or source ID")
-    matches = [row for row in reversed(CAMPAIGNS.values())
-               if search.strip().casefold() in " ".join(str(v) for v in row.values()).casefold()]
-    st.caption(f"{len(matches)} of {len(CAMPAIGNS)} episodes")
-    if matches:
-        chosen = st.selectbox("Campaign episode", [row["id"] for row in matches],
-                              format_func=lambda key: CAMPAIGNS[key]["angle"] + " · " + key)
-        row = CAMPAIGNS[chosen]
-        with st.container(border=True):
+    st.subheader("Find a campaign", anchor=False)
+    st.caption("The sample archive is separate from your Hindsight bank.")
+    left, right = st.columns([1, 1.3], gap="medium")
+    with left:
+        search = st.text_input("Search examples", placeholder="Topic, audience, channel or source ID",
+                               icon=":material/search:")
+        matches = [row for row in reversed(CAMPAIGNS.values())
+                   if search.strip().casefold() in " ".join(str(v) for v in row.values()).casefold()]
+        st.caption(f"{len(matches)} of {len(CAMPAIGNS)} episodes")
+        if matches:
+            chosen = st.selectbox("Campaign episode", [row["id"] for row in matches],
+                                  format_func=lambda key: CAMPAIGNS[key]["angle"] + " · " + key)
+    with right, st.container(key="episode"):
+        if matches:
+            row = CAMPAIGNS[chosen]
             st.caption(f"{row['audience']} · {row['channel'].title()} · {row['status'].title()}")
             show_episode(row)
-    else:
-        st.write("Try a different search or clear the field to see all episodes.")
+        else:
+            st.write("Try a different search or clear the field to see all episodes.")
 
 
 def open_strategy():
@@ -210,38 +214,37 @@ def open_strategy():
     st.session_state["lesson"] = 0
 
 
+def open_sample(name):
+    st.session_state["brief"], st.session_state["audience"], st.session_state["channel"] = EXAMPLES[name]["scope"]
+    open_strategy()
+
+
 def home():
     step = st.session_state.get("lesson", 0)
     if not step:
-        invited = not st.session_state.get("tour_seen")
-        with st.container(key="invitation" if invited else "welcome"):
-            if invited:
-                intro = """<div class="kicker">WELCOME TO EDITORIAL MEMORY</div>
-                <h2>New here?<br><em>Take a tour.</em></h2>
-                <p>Follow one idea from a first brief to a sharper angle in four steps. Try a sample without changing your saved work.</p>"""
-            else:
-                intro = """<div class="kicker">CONTENT STRATEGY</div>
-                <h2>What should you<br>write <em>next?</em></h2>
-                <p>Explore past campaigns, compare angles and plan your next piece.</p>"""
-            st.html(f"""
-            <div class="cover">
-              <div class="intro">{intro}</div>
-              <div class="art" aria-hidden="true"><div class="orbit"></div>
-              <div class="file"></div><div class="sheet"><small>CAMPAIGN NOTES</small>
-              <strong>Trial onboarding</strong><div class="ink"></div>
-              <div class="chart"><i></i><i></i><i></i><i></i><i></i></div></div>
-              <div class="front"></div><div class="spark">✳</div></div>
+        with st.container(key="cover"):
+            st.html("""
+            <div class="intro">
+              <div class="kicker">Editorial strategy</div>
+              <h2>What should we<br><em>publish next?</em></h2>
+              <p>Turn past campaigns and reader feedback into a fresh angle for your next piece.</p>
             </div>""")
             with st.container(horizontal=True, key="actions"):
-                if not invited:
-                    st.button("Open strategist", type="primary", on_click=open_strategy)
-                st.button("Take the tour", type="primary" if invited else "secondary",
-                          icon=":material/play_circle:", on_click=st.session_state.update,
-                          args=({"lesson": 1, "tour_seen": True},))
-                if invited:
-                    st.button("Skip for now", on_click=st.session_state.update,
-                              args=({"tour_seen": True},))
-        with st.expander("Help and tips"):
+                st.button("Open strategist", type="primary", on_click=open_strategy,
+                          icon=":material/arrow_forward:", icon_position="right")
+                st.button("Take the tour", icon=":material/play_circle:", on_click=st.session_state.update,
+                          args=({"lesson": 1},))
+        with st.container(horizontal=True, vertical_alignment="center", key="sample_heading"):
+            st.subheader("Try a sample brief", anchor=False)
+            st.button("View archive", icon=":material/arrow_forward:", icon_position="right", type="tertiary",
+                      on_click=st.session_state.update, args=({"landing_tab": "Campaign archive"},))
+        with st.container(key="samples"):
+            for index, (col, (name, item)) in enumerate(zip(st.columns(3), EXAMPLES.items())):
+                _, audience, channel = item["scope"]
+                col.button(f"**{name}**  \n{audience} · {channel}", key=f"sample_{index}",
+                           on_click=open_sample, args=(name,), width="stretch",
+                           icon=":material/north_east:", icon_position="right")
+        with st.expander("Help and tips", icon=":material/help:"):
             st.markdown((ROOT / "USER_GUIDE.md").read_text(encoding="utf-8"))
         return
 

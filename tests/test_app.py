@@ -61,7 +61,7 @@ class AppWorkflow(unittest.TestCase):
     def test_user_guide(self):
         self.start(BANK, MODEL)
         self.assertNotIn("User guide", self.app.radio[0].options)
-        self.click("Skip for now")
+        self.assertIn("Open strategist", [b.label for b in self.app.button])
         self.assertNotIn("Skip for now", [b.label for b in self.app.button])
         self.assertIn("Help and tips", [e.label for e in self.app.expander])
         self.click("Take the tour")
@@ -70,6 +70,17 @@ class AppWorkflow(unittest.TestCase):
         self.click("Take the tour")
         self.assertEqual(self.app.radio[0].value, "Home")
         self.assertEqual(self.app.session_state["lesson"], 1)
+        self.send.assert_not_called()
+
+    def test_home_sample_opens_strategist_without_generation(self):
+        self.start(BANK, MODEL)
+        self.app.button(key="sample_2").click().run()
+        self.assertFalse(self.app.exception)
+        self.assertEqual(self.app.radio[0].value, "Editorial Strategist")
+        self.assertEqual(self.app.text_input(key="audience").value, "Product managers")
+        self.assertEqual(self.app.selectbox(key="channel").value, "LinkedIn")
+        self.assertIn("trial onboarding", self.app.text_area(key="brief").value)
+        self.assertNotIn("result", self.app.session_state)
         self.send.assert_not_called()
 
     def test_guided_home(self):
