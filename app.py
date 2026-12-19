@@ -426,7 +426,7 @@ with welcome:
 
 for number, (panel, (name, title, detail)) in enumerate(zip(panels[1:], features), 1):
     with panel:
-        st.html(f'<div id="tool-{number}" class="board-title"><span>{number:02} / {name}</span><h2>{title}</h2><p>{detail}</p></div>')
+        st.html(f'<div id="tool-{number}" class="board-title"><h2>{title}</h2><p>{detail}</p></div>')
         if board:
             st.button(f"Open {name} only", key=f"focus_{number}", icon=":material/open_in_full:",
                       on_click=state.update, args=({"landing_tab": name},))

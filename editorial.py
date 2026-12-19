@@ -119,7 +119,6 @@ def spotlight(example):
     )
     st.html(f"""
     <section class="spotlight">
-      <div class="eyebrow">From the archive</div>
       <h2>{escape(rows[0]['topic'])}</h2>
       <div class="unit">{escape(metrics[0][2].capitalize())} · First 7 days</div>
       {bars}
@@ -247,9 +246,8 @@ def home():
         invited = not st.session_state.get("tour_seen")
         with st.container(key="main_board"):
             st.html(f"""
-            <div class="window-bar"><span aria-hidden="true"></span>Main board</div>
+            <div class="window-bar" aria-hidden="true"><span></span></div>
             <div class="specimen">
-              <div class="folio"><span>Content strategy</span><span>{len(CAMPAIGNS):02} sample campaigns</span></div>
               <div class="wordmark" role="img" aria-label="Editorial Memory">
                 {display_letters("EDITORIAL")}{display_letters("*MEMORY")}
               </div>

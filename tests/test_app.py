@@ -52,6 +52,8 @@ class AppWorkflow(unittest.TestCase):
         self.start()
         self.assertEqual(self.app.radio[0].value, "Home")
         board = next(item.proto.body for item in self.app.get("html") if 'class="wordmark"' in item.proto.body)
+        for label in ("Main board", "Content strategy", "sample campaigns"):
+            self.assertNotIn(label, board)
         self.assertEqual(board.count("data:image/svg+xml;base64,"), 2)
         self.assertIn('aria-label="Editorial Memory"', board)
         self.click("Open strategist")

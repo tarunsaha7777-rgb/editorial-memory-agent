@@ -9,7 +9,7 @@
 [data-testid="stMain"] :is(h1,h2,h3,p,input,textarea,button),.specimen,.window-bar {font-family:var(--mono)}
 [data-testid="stMain"] :is(h2,h3) {padding:0;letter-spacing:-.04em}
 .st-key-workspace {position:sticky;top:0;z-index:50;background:#101311;padding:10px 0;border-bottom:1px solid var(--rule)}
-.mast,.mode,.window-bar,.folio,.step-links,.measure {display:flex;align-items:center}
+.mast,.mode,.window-bar,.step-links,.measure {display:flex;align-items:center}
 .mast {gap:12px}
 .mast h1 {font-size:22px;letter-spacing:-.055em;padding:0;margin:0}
 .mast em {font-style:normal;font-weight:400}
@@ -23,12 +23,11 @@
 [data-testid="stPopoverBody"] .stMarkdownBadge {float:right}
 button[kind="primary"],button[kind="primaryFormSubmit"] {color:#121311!important;font-weight:700}
 button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:#ff8979}
-.st-key-landing_tab [role=radiogroup] {justify-content:space-between;gap:6px 14px;counter-reset:tool -1}
-.st-key-landing_tab label {counter-increment:tool;min-height:42px;margin:0;padding:3px 0;color:var(--muted)}
+.st-key-landing_tab [role=radiogroup] {justify-content:space-between;gap:6px 14px}
+.st-key-landing_tab label {min-height:42px;margin:0;padding:3px 0;color:var(--muted)}
 .st-key-landing_tab label>div:first-child {position:absolute;opacity:0}
 .st-key-landing_tab label p {font-size:13px;color:inherit}
-.st-key-landing_tab label p::before {content:"0" counter(tool) " / ";color:#9ca29d}
-.st-key-landing_tab label:is(:hover,:has(input:checked)) p,.st-key-landing_tab label:has(input:checked) p::before {color:var(--accent)}
+.st-key-landing_tab label:is(:hover,:has(input:checked)) p {color:var(--accent)}
 .st-key-landing_tab label:focus-within,.step-links a:focus-visible {outline:2px solid #ffda79;outline-offset:3px}
 
 /* Main board */
@@ -42,9 +41,7 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
 .window-bar span {position:absolute;left:22px;width:13px;height:13px;background:#ff6158;
     border-radius:50%;box-shadow:22px 0 #ffbd44,44px 0 #31c950}
 .specimen {padding:clamp(22px,4vh,50px) 5% 0}
-.folio,.step-links,.measure {justify-content:space-between;gap:14px}
-.folio,.eyebrow,.board-title span {font-size:12px;letter-spacing:.075em;text-transform:uppercase;color:var(--muted)}
-.folio span::before {content:"// ";color:var(--accent)}
+.step-links,.measure {justify-content:space-between;gap:14px}
 .wordmark {display:grid;grid-template-columns:minmax(0,9fr) minmax(0,7fr);margin:clamp(42px,9vh,122px) 0;
     border:1px solid #50524f;background:linear-gradient(90deg,#50524f 1px,transparent 1px) 0 0 / 6.25% 100%}
 .wordmark img {display:block;min-width:0;width:100%;height:auto}
@@ -59,7 +56,6 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
     padding:clamp(18px,2.4vw,32px);background:#1e201e;border:1px solid var(--rule);border-radius:14px
 }
 .board-title {border-top:1px solid var(--rule);padding-top:24px;scroll-margin-top:88px}
-.board-title span,.eyebrow {color:var(--accent)}
 [data-testid="stMain"] .board-title h2 {font-size:clamp(30px,4vw,52px);padding:10px 0}
 .board-title p,.unit,.credit,[data-testid="stCaptionContainer"] p {color:var(--muted)}
 .board-title p {max-width:68ch}
@@ -81,7 +77,6 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
 .step-links a:last-child {margin-left:auto;text-align:right}
 .step-links a:hover {color:var(--accent);text-decoration:underline}
 @media(max-width:950px){
-    .st-key-landing_tab label p::before {content:none}
     .st-key-workspace {gap:6px}
 }
 @media(max-width:790px){
@@ -98,8 +93,6 @@ button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover {background:
     .st-key-actions {flex-wrap:wrap}
     .st-key-actions button {padding:6px 10px}
     .st-key-actions button p {font-size:13px}
-    .folio {font-size:10px;letter-spacing:0}
-    .folio span:last-child {text-align:right}
     .wordmark {grid-template-columns:1fr;background-size:calc(100% / 9) 100%;margin:36px 0}
     .wordmark img:last-child {width:77.7778%;justify-self:end}
     .wordmark img:first-child {border-bottom:1px solid #50524f}
